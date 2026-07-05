@@ -1,0 +1,72 @@
+export const ENDPOINTS = {
+  AUTH: {
+    LOGIN: "/auth/login",
+    REGISTER: "/auth/register",
+    ME: "/auth/me",
+    CHANGE_PASSWORD: "/auth/change-password",
+  },
+  USERS: {
+    BASE: "/auth/users",
+    BY_ID: (id: string) => `/auth/users/${id}`,
+    ROLES: (id: string) => `/auth/users/${id}/roles`,
+    REMOVE_ROLE: (userId: string, roleId: string) => `/auth/users/${userId}/roles/${roleId}`,
+  },
+  ROLES: {
+    BASE: "/auth/roles",
+    BY_ID: (id: string) => `/auth/roles/${id}`,
+  },
+  ATTENDANCE: {
+    BASE: "/attendance",
+    BY_ID: (id: string) => `/attendance/${id}`,
+    BY_USER: (id: string) => `/attendance/user/${id}`,
+    BY_DATE: "/attendance/date",
+    BY_RANGE: "/attendance/range",
+    MARK: "/attendance/mark",
+    SCAN: "/attendance/scan",
+    SCAN_BATCH: "/attendance/scan-batch",
+    EXPORT: "/attendance/export",
+  },
+  FACE_ENCODINGS: {
+    BASE: "/face-encodings",
+    BY_ID: (id: string) => `/face-encodings/${id}`,
+    BY_USER: (id: string) => `/face-encodings/user/${id}`,
+  },
+  PROGRAMS: {
+    BASE: "/programs",
+    BY_ID: (id: string) => `/programs/${id}`,
+    ACTIVE: "/programs/active",
+  },
+  SEMESTERS: {
+    BASE: "/semesters",
+    BY_ID: (id: string) => `/semesters/${id}`,
+    ACTIVE: "/semesters/active",
+  },
+  MODULES: {
+    BASE: "/modules",
+    BY_ID: (id: string) => `/modules/${id}`,
+  },
+  PERMISSIONS: {
+    BASE: "/permissions",
+    BY_ID: (id: string) => `/permissions/${id}`,
+  },
+  MODULE_PERMISSIONS: {
+    BASE: "/module-permissions",
+    BY_ID: (id: string) => `/module-permissions/${id}`,
+    BY_MODULE: (id: string) => `/module-permissions/by-module/${id}`,
+  },
+  ROLE_MODULE_PERMISSIONS: {
+    BASE: "/role-module-permissions",
+    BY_ID: (id: string) => `/role-module-permissions/${id}`,
+    BY_ROLE: (id: string) => `/role-module-permissions/by-role/${id}`,
+  },
+  TEACHER_ASSIGNMENTS: {
+    BY_TEACHER: (id: string) => `/auth/users/${id}/teacher-assignments`,
+    BULK: (id: string) => `/auth/users/${id}/teacher-assignments/bulk`,
+    BY_ID: (userId: string, assignmentId: string) => `/auth/users/${userId}/teacher-assignments/${assignmentId}`,
+  },
+  DASHBOARD: {
+    SUMMARY: "/dashboard/summary",
+    TEACHER_SUMMARY: "/dashboard/teacher-summary",
+    STUDENT_SUMMARY: "/dashboard/student-summary",
+  },
+} as const;
