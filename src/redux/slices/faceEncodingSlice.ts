@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk, type PayloadAction } from "@reduxjs/toolkit";
-import { getFaceEncodingsByUserApi, createFaceEncodingApi, deleteFaceEncodingApi } from "@/api/faceEncodings";
-import type { FaceEncoding, FaceEncodingCreateRequest } from "@/types/faceEncoding";
+import { getFaceEncodingsByUserApi, createFaceEncodingApi, deleteFaceEncodingApi, registerFaceFromImageApi } from "@/api/faceEncodings";
+import type { FaceEncoding, FaceEncodingCreateRequest, FaceEncodingCreateFromImageRequest } from "@/types/faceEncoding";
 
 interface FaceEncodingState {
   encodings: FaceEncoding[];
@@ -41,6 +41,15 @@ export const deleteFaceEncodingThunk = createAsyncThunk(
   }
 );
 
+export const registerFaceFromImageThunk = createAsyncThunk(
+  "faceEncodings/registerFromImage",
+  async (payload: FaceEncodingCreateFromImageRequest, { rejectWithValue }) => {
+    const response = await registerFaceFromImageApi(payload);
+    if (!response.success) return rejectWithValue(response.message);
+    return response.data;
+  }
+);
+
 const faceEncodingSlice = createSlice({
   name: "faceEncodings",
   initialState,
@@ -55,6 +64,9 @@ const faceEncodingSlice = createSlice({
         state.loading = false; state.error = action.payload as string;
       })
       .addCase(createFaceEncodingThunk.fulfilled, (state, action) => {
+        state.encodings.push(action.payload);
+      })
+      .addCase(registerFaceFromImageThunk.fulfilled, (state, action) => {
         state.encodings.push(action.payload);
       })
       .addCase(deleteFaceEncodingThunk.fulfilled, (state, action: PayloadAction<string>) => {

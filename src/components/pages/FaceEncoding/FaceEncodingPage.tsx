@@ -1,6 +1,6 @@
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
-import { fetchFaceEncodingsThunk, createFaceEncodingThunk, deleteFaceEncodingThunk } from "@/redux/slices/faceEncodingSlice";
+import { fetchFaceEncodingsThunk, registerFaceFromImageThunk, deleteFaceEncodingThunk } from "@/redux/slices/faceEncodingSlice";
 import { fetchUsersThunk } from "@/redux/slices/userSlice";
 import PageHeader from "@/components/atoms/common/PageHeader";
 import Table from "@/components/organism/Table";
@@ -12,7 +12,7 @@ import { Button, Select } from "antd";
 import { Camera, Trash2, Loader2, CheckCircle2, Circle, User } from "lucide-react";
 import { formatDateTime } from "@/utils/formatDate";
 import Webcam from "react-webcam";
-import { loadFaceModels, getFaceDescriptor } from "@/utils/faceRecognition";
+import { captureFrameDataUrl } from "@/utils/captureFrame";
 import type { ColumnsType } from "antd/es/table";
 import type { FaceEncoding } from "@/types/faceEncoding";
 import type { User as UserType } from "@/types/user";
@@ -37,8 +37,6 @@ const FaceEncodingPage = () => {
   const { encodings, loading } = useAppSelector((s) => s.faceEncodings);
   const { users } = useAppSelector((s) => s.users);
   const webcamRef = useRef<Webcam>(null);
-  const [modelsReady, setModelsReady] = useState(false);
-  const [modelsLoading, setModelsLoading] = useState(true);
   const [openCapture, setOpenCapture] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [angles, setAngles] = useState<AngleSlot[]>(ANGLES.map((a) => ({ ...a })));
@@ -56,34 +54,21 @@ const FaceEncodingPage = () => {
     if (selectedUserId) dispatch(fetchFaceEncodingsThunk(selectedUserId));
   }, [dispatch, selectedUserId]);
 
-  useEffect(() => {
-    loadFaceModels()
-      .then(() => setModelsReady(true))
-      .catch(() => notifyError("Failed to load face recognition models"))
-      .finally(() => setModelsLoading(false));
-  }, []);
-
   const currentAngle = angles[currentIndex];
   const doneCount = angles.filter((a) => a.done).length;
 
   const handleCapture = async () => {
-    const imgSrc = webcamRef.current?.getScreenshot();
-    if (!imgSrc || !selectedUserId) return;
+    const videoEl = webcamRef.current?.video;
+    if (!videoEl || !selectedUserId) return;
 
     setSaving(true);
-    const result = await getFaceDescriptor(imgSrc);
-
-    if ("error" in result) {
-      notifyError(result.error);
-      setSaving(false);
-      return;
-    }
+    const imageBase64 = captureFrameDataUrl(videoEl).replace(/^data:image\/jpeg;base64,/, "");
 
     try {
       await dispatch(
-        createFaceEncodingThunk({
+        registerFaceFromImageThunk({
           user_id: selectedUserId,
-          encoding: result.descriptor,
+          image_base64: imageBase64,
         })
       ).unwrap();
       notifySuccess(`${currentAngle.label} captured`);
@@ -96,7 +81,7 @@ const FaceEncodingPage = () => {
         setCurrentIndex(currentIndex + 1);
       }
     } catch (err) {
-      notifyError(err as string || "Failed to save");
+      notifyError(err as string || "No face detected. Ensure your face is clearly visible and well-lit.");
     }
     setSaving(false);
   };
@@ -186,22 +171,15 @@ const FaceEncodingPage = () => {
               type="primary"
               icon={<Camera size={16} />}
               onClick={handleOpenCapture}
-              disabled={!modelsReady || !selectedUserId}
+              disabled={!selectedUserId}
             >
-              {modelsLoading ? "Loading Models..." : "Capture Face"}
+              Capture Face
             </Button>
           </div>
         }
       />
 
-      {modelsLoading && (
-        <div className="flex items-center gap-3 py-8 text-gray-400 justify-center">
-          <Loader2 size={20} className="animate-spin" />
-          <span>Loading face recognition models...</span>
-        </div>
-      )}
-
-      {!modelsLoading && !selectedUserId && (
+      {!selectedUserId && (
         <EmptyState
           title="Select a user"
           description="Choose a user from the dropdown above to view or register their face encodings."
@@ -209,18 +187,18 @@ const FaceEncodingPage = () => {
         />
       )}
 
-      {!modelsLoading && selectedUserId && loading && (
+      {selectedUserId && loading && (
         <div className="text-center py-12 text-gray-400">Loading...</div>
       )}
 
-      {!modelsLoading && selectedUserId && !loading && encodings.length === 0 && (
+      {selectedUserId && !loading && encodings.length === 0 && (
         <EmptyState
           title="No face encodings"
           description="This user has no face encodings. Capture their face from multiple angles to register them."
         />
       )}
 
-      {!modelsLoading && selectedUserId && !loading && encodings.length > 0 && (
+      {selectedUserId && !loading && encodings.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="px-6 py-3 border-b border-gray-50 bg-gray-50/50">
             <p className="text-sm text-gray-500">
@@ -269,11 +247,6 @@ const FaceEncodingPage = () => {
                 {selectedUser?.full_name || selectedUser?.username} is registered from {angles.length} angles.
               </p>
               <Button type="primary" onClick={handleClose}>Done</Button>
-            </div>
-          ) : !modelsReady ? (
-            <div className="flex items-center justify-center gap-3 py-12 text-gray-400">
-              <Loader2 size={20} className="animate-spin" />
-              <span>Loading models...</span>
             </div>
           ) : (
             <>
