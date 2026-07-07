@@ -24,12 +24,14 @@ export const ENDPOINTS = {
     MARK: "/attendance/mark",
     SCAN: "/attendance/scan",
     SCAN_BATCH: "/attendance/scan-batch",
+    SCAN_BATCH_IMAGES: "/attendance/scan-batch-from-images",
     EXPORT: "/attendance/export",
   },
   FACE_ENCODINGS: {
     BASE: "/face-encodings",
     BY_ID: (id: string) => `/face-encodings/${id}`,
     BY_USER: (id: string) => `/face-encodings/user/${id}`,
+    REGISTER_FROM_IMAGE: "/face-encodings/register-from-image",
   },
   PROGRAMS: {
     BASE: "/programs",

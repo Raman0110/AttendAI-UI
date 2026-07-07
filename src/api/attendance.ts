@@ -1,7 +1,7 @@
 import { getAxiosInstance } from "./axios/AxiosInstance";
 import { ENDPOINTS } from "@/constants/apiEndPoints";
 import type { ApiResponse } from "@/types";
-import type { AttendanceRecord, AttendanceCreateRequest, AttendanceUpdateRequest, ScanBatchResponse } from "@/types/attendance";
+import type { AttendanceRecord, AttendanceCreateRequest, AttendanceUpdateRequest, ScanBatchResponse, ScanBatchImagesRequest } from "@/types/attendance";
 
 const axios = getAxiosInstance();
 
@@ -42,6 +42,11 @@ export const scanFaceAttendanceApi = async (encoding: number[]): Promise<ApiResp
 
 export const scanBatchAttendanceApi = async (encodings: number[][]): Promise<ApiResponse<ScanBatchResponse>> => {
   const { data } = await axios.post<ApiResponse<ScanBatchResponse>>(ENDPOINTS.ATTENDANCE.SCAN_BATCH, { encodings });
+  return data;
+};
+
+export const scanBatchImagesApi = async (payload: ScanBatchImagesRequest): Promise<ApiResponse<ScanBatchResponse>> => {
+  const { data } = await axios.post<ApiResponse<ScanBatchResponse>>(ENDPOINTS.ATTENDANCE.SCAN_BATCH_IMAGES, payload);
   return data;
 };
 

@@ -29,3 +29,8 @@ export const deleteFaceEncodingApi = async (id: string): Promise<ApiResponse<nul
   const { data } = await axios.delete<ApiResponse<null>>(ENDPOINTS.FACE_ENCODINGS.BY_ID(id));
   return data;
 };
+
+export const registerFaceFromImageApi = async (payload: { user_id: string; image_base64: string }): Promise<ApiResponse<FaceEncoding>> => {
+  const { data } = await axios.post<ApiResponse<FaceEncoding>>(ENDPOINTS.FACE_ENCODINGS.REGISTER_FROM_IMAGE, payload);
+  return data;
+};

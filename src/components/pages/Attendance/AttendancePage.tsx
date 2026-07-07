@@ -3,7 +3,7 @@ import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import {
   fetchAttendanceByDateThunk,
   markAttendanceThunk,
-  scanBatchThunk,
+  scanBatchImagesThunk,
 } from "@/redux/slices/attendanceSlice";
 import { fetchUsersThunk } from "@/redux/slices/userSlice";
 import { fetchProgramsThunk } from "@/redux/slices/programSlice";
@@ -19,12 +19,12 @@ import { Button, Select } from "antd";
 import {
   Plus, ScanLine, Calendar, UserCheck, Loader2, StopCircle, Camera,
 } from "lucide-react";
-import { loadFaceModels, getAllFaceDescriptors } from "@/utils/faceRecognition";
+import { captureFrame } from "@/utils/captureFrame";
 import type { ColumnsType } from "antd/es/table";
 import type { AttendanceRecord, ScanMatchResult } from "@/types/attendance";
 import dayjs from "dayjs";
 
-const SCAN_INTERVAL_MS = 2500;
+const SCAN_INTERVAL_MS = 600;
 
 interface FaceBoxData {
   x: number;
@@ -44,6 +44,7 @@ const AttendancePage = () => {
   const streamRef = useRef<MediaStream | null>(null);
   const scanTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const resultsRef = useRef<ScanMatchResult[]>([]);
+  const scanningRef = useRef(false);
   const today = dayjs().format("YYYY-MM-DD");
 
   const [markOpen, setMarkOpen] = useState(false);
@@ -52,8 +53,6 @@ const AttendancePage = () => {
 
   const [mode, setMode] = useState<"table" | "scan">("table");
   const [scanActive, setScanActive] = useState(false);
-  const [modelsLoading, setModelsLoading] = useState(false);
-  const [videoReady, setVideoReady] = useState(false);
   const [cumulativeResults, setCumulativeResults] = useState<ScanMatchResult[]>([]);
   const [currentBoxes, setCurrentBoxes] = useState<FaceBoxData[]>([]);
   const [selectedProgram, setSelectedProgram] = useState<string | undefined>(undefined);
@@ -142,72 +141,59 @@ const AttendancePage = () => {
   }, []);
 
   const doScan = useCallback(async () => {
+    if (scanningRef.current) return;
+    scanningRef.current = true;
+
     const video = videoRef.current;
     const canvas = canvasRef.current;
-    if (!video || !canvas || video.readyState < 2) return;
+    if (!video || !canvas || video.readyState < 2) { scanningRef.current = false; return; }
 
-    let faces: { descriptor: number[]; box: { x: number; y: number; width: number; height: number } }[];
-    try {
-      faces = await getAllFaceDescriptors(video);
-    } catch (err) {
-      console.error("[doScan] Face detection error:", err);
+    const image = captureFrame(video);
+    if (!image) {
       setCurrentBoxes([]);
       drawBoxes([], video, canvas);
+      scanningRef.current = false;
       return;
     }
-
-    if (faces.length === 0) {
-      setCurrentBoxes([]);
-      drawBoxes([], video, canvas);
-      return;
-    }
-
-    const boxes: FaceBoxData[] = faces.map((f) => ({
-      x: f.box.x,
-      y: f.box.y,
-      width: f.box.width,
-      height: f.box.height,
-      status: "unrecognized" as const,
-    }));
 
     try {
       const result = await dispatch(
-        scanBatchThunk(faces.map((f) => f.descriptor))
+        scanBatchImagesThunk([image])
       ).unwrap();
 
-      for (let i = 0; i < result.results.length && i < boxes.length; i++) {
-        const r = result.results[i];
-        if (r.status === "matched" || r.status === "already_marked") {
-          boxes[i].status = r.status;
-          boxes[i].name = r.user_name || undefined;
-        }
+      const boxes: FaceBoxData[] = [];
+      for (const r of result.results) {
+        let status: FaceBoxData["status"] = "unrecognized";
+        if (r.status === "matched") status = "matched";
+        else if (r.status === "already_marked") status = "already_marked";
+
+        boxes.push({
+          x: 0, y: 0, width: 0, height: 0,
+          status,
+          name: r.user_name || undefined,
+        });
+      }
+
+      if (boxes.length === 0) {
+        setCurrentBoxes([]);
+        drawBoxes([], video, canvas);
+      } else {
+        setCurrentBoxes(boxes);
+        drawBoxes(boxes, video, canvas);
       }
 
       const newResults = result.results.filter((r) => r.status !== "pending");
       resultsRef.current = [...resultsRef.current, ...newResults];
       setCumulativeResults([...resultsRef.current]);
     } catch {
-      // all stay unrecognized
+      setCurrentBoxes([]);
+      drawBoxes([], video, canvas);
+    } finally {
+      scanningRef.current = false;
     }
-
-    setCurrentBoxes(boxes);
-    drawBoxes(boxes, video, canvas);
   }, [dispatch, drawBoxes]);
 
   const startScan = async () => {
-    setModelsLoading(true);
-    try {
-      await loadFaceModels();
-    } catch (err) {
-      notifyError(`Face model error: ${(err as Error)?.message || "Unknown"}`);
-      console.error("[startScan] Model load error:", err);
-      setModelsLoading(false);
-      setMode("table");
-      return;
-    }
-    setModelsLoading(false);
-
-    // Set scan mode FIRST so the <video> element exists in DOM
     setMode("scan");
     setScanActive(true);
     setCumulativeResults([]);
@@ -225,7 +211,6 @@ const AttendancePage = () => {
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
-        setVideoReady(true);
       }
     } catch {
       notifyError("Camera access denied");
@@ -245,7 +230,6 @@ const AttendancePage = () => {
       streamRef.current = null;
     }
     setScanActive(false);
-    setVideoReady(false);
     setCurrentBoxes([]);
     if (videoRef.current) videoRef.current.srcObject = null;
   }, []);
@@ -367,7 +351,7 @@ const AttendancePage = () => {
               autoPlay
               playsInline
               muted
-              className={`w-full h-full object-contain ${videoReady ? "" : "hidden"}`}
+              className="w-full h-full object-contain"
               style={{ transform: "scaleX(-1)" }}
             />
             <canvas
@@ -375,17 +359,6 @@ const AttendancePage = () => {
               className="absolute inset-0 w-full h-full pointer-events-none"
               style={{ transform: "scaleX(-1)" }}
             />
-            {modelsLoading && (
-              <div className="absolute inset-0 flex items-center justify-center text-white gap-3 bg-black/50">
-                <Loader2 size={24} className="animate-spin" />
-                <span>Loading face models...</span>
-              </div>
-            )}
-            {!modelsLoading && !videoReady && (
-              <div className="absolute inset-0 flex items-center justify-center text-white bg-black/50">
-                <Loader2 size={24} className="animate-spin" />
-              </div>
-            )}
             {!scanActive && (
               <div className="absolute inset-0 flex items-center justify-center text-gray-300 bg-black/30">
                 Scan stopped

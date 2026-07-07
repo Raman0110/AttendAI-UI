@@ -31,6 +31,10 @@ export interface ScanMatchResult {
   status: "matched" | "already_marked" | "unrecognized" | "pending";
 }
 
+export interface ScanBatchImagesRequest {
+  images: string[];
+}
+
 export interface ScanBatchResponse {
   results: ScanMatchResult[];
 }

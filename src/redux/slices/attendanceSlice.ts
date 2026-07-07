@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk, type PayloadAction } from "@reduxjs/toolkit";
-import { getAttendanceByUserApi, getAttendanceByDateApi, markAttendanceApi, scanFaceAttendanceApi, scanBatchAttendanceApi } from "@/api/attendance";
+import { getAttendanceByUserApi, getAttendanceByDateApi, markAttendanceApi, scanFaceAttendanceApi, scanBatchAttendanceApi, scanBatchImagesApi } from "@/api/attendance";
 import type { AttendanceRecord, AttendanceCreateRequest } from "@/types/attendance";
 
 interface AttendanceState {
@@ -54,6 +54,15 @@ export const scanBatchThunk = createAsyncThunk(
   "attendance/scanBatch",
   async (encodings: number[][], { rejectWithValue }) => {
     const response = await scanBatchAttendanceApi(encodings);
+    if (!response.success) return rejectWithValue(response.message);
+    return response.data;
+  }
+);
+
+export const scanBatchImagesThunk = createAsyncThunk(
+  "attendance/scanBatchImages",
+  async (images: string[], { rejectWithValue }) => {
+    const response = await scanBatchImagesApi({ images });
     if (!response.success) return rejectWithValue(response.message);
     return response.data;
   }
