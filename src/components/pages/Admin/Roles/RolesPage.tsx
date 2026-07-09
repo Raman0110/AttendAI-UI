@@ -1,14 +1,17 @@
-import { useEffect, useState } from "react";
-import { useAppDispatch, useAppSelector } from "@/redux/hooks";
-import { fetchRolesThunk, createRoleThunk, updateRoleThunk, deleteRoleThunk } from "@/redux/slices/roleSlice";
+import { useState } from "react";
+import { useRoles, useCreateRole, useUpdateRole, useDeleteRole } from "@/hooks/queries/useRoles";
 import PageHeader from "@/components/atoms/common/PageHeader";
 import Table from "@/components/organism/Table";
 import Modal from "@/components/molecules/Modal";
 import ConfirmModal from "@/components/molecules/ConfirmModal";
 import EmptyState from "@/components/atoms/common/EmptyState";
+import ActionButton from "@/components/atoms/common/ActionButton";
+import FormField from "@/components/atoms/common/FormField";
+import FormButton from "@/components/atoms/common/FormButton";
 import { notifySuccess, notifyError } from "@/components/atoms/common/Toast";
+import { getErrorMessage } from "@/utils/helpers";
 import { formatDateTime } from "@/utils/formatDate";
-import { Button, Input } from "antd";
+import { Input } from "antd";
 import { Plus, Edit2, Trash2 } from "lucide-react";
 import type { Role, RoleCreateRequest, RoleUpdateRequest } from "@/types/role";
 import { Controller, useForm } from "react-hook-form";
@@ -19,8 +22,11 @@ import type { z } from "zod";
 type RoleFormData = z.infer<typeof roleUpdateSchema>;
 
 const RolesPage = () => {
-  const dispatch = useAppDispatch();
-  const { roles, loading } = useAppSelector((s) => s.roles);
+  const { data: rolesRes, isLoading } = useRoles();
+  const createRole = useCreateRole();
+  const updateRole = useUpdateRole();
+  const deleteRole = useDeleteRole();
+  const roles = rolesRes?.data ?? [];
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [deletingRole, setDeletingRole] = useState<Role | null>(null);
@@ -31,8 +37,6 @@ const RolesPage = () => {
     defaultValues: { name: "", description: "" },
   });
 
-  useEffect(() => { dispatch(fetchRolesThunk()); }, [dispatch]);
-
   const openCreateModal = () => { setEditingRole(null); reset({ name: "", description: "" }); setModalOpen(true); };
   const openEditModal = (role: Role) => { setEditingRole(role); reset({ name: role.name, description: role.description || undefined }); setModalOpen(true); };
   const closeModal = () => { setModalOpen(false); setEditingRole(null); reset({ name: "", description: "" }); };
@@ -40,33 +44,33 @@ const RolesPage = () => {
   const onSubmit = async (data: RoleFormData) => {
     try {
       if (isEditing) {
-        await dispatch(updateRoleThunk({ id: editingRole.id, payload: data })).unwrap();
+        await updateRole.mutateAsync({ id: editingRole.id, ...data });
         notifySuccess("Role updated");
       } else {
-        await dispatch(createRoleThunk(data as RoleCreateRequest)).unwrap();
+        await createRole.mutateAsync(data as RoleCreateRequest);
         notifySuccess("Role created");
       }
       closeModal();
-    } catch { notifyError(`Failed to ${isEditing ? "update" : "create"} role`); }
+    } catch (error) { notifyError(getErrorMessage(error)); }
   };
 
   const handleDelete = async () => {
     if (!deletingRole) return;
     try {
-      await dispatch(deleteRoleThunk(deletingRole.id)).unwrap();
+      await deleteRole.mutateAsync(deletingRole.id);
       notifySuccess("Role deleted");
       setDeletingRole(null);
-    } catch { notifyError("Failed to delete role"); }
+    } catch (error) { notifyError(getErrorMessage(error)); }
   };
 
   const columns = [
-    { title: "Name", dataIndex: "name", key: "name", render: (v: string) => <span className="font-medium text-gray-800">{v}</span> },
-    { title: "Description", dataIndex: "description", key: "description", render: (v: string | null) => v || <span className="text-gray-300">-</span> },
-    { title: "Created", dataIndex: "created_at", key: "created_at", render: (v: string) => <span className="text-sm text-gray-400">{formatDateTime(v)}</span> },
+    { title: "Name", dataIndex: "name", key: "name", sortable: true, render: (v: string) => <span className="font-medium text-gray-800">{v}</span> },
+    { title: "Description", dataIndex: "description", key: "description", sortable: true, render: (v: string | null) => v || <span className="text-gray-300">-</span> },
+    { title: "Created", dataIndex: "created_at", key: "created_at", sortable: true, render: (v: string) => <span className="text-sm text-gray-400">{formatDateTime(v)}</span> },
     { title: "", key: "actions", render: (_: unknown, r: Role) => (
-      <div className="flex gap-2 justify-end">
-        <Button icon={<Edit2 size={14} />} size="small" onClick={() => openEditModal(r)} />
-        <Button icon={<Trash2 size={14} />} size="small" danger onClick={() => setDeletingRole(r)} />
+      <div className="flex gap-1 justify-end">
+        <ActionButton icon={<Edit2 size={14} />} onClick={() => openEditModal(r)} title="Edit" variant="edit" />
+        <ActionButton icon={<Trash2 size={14} />} onClick={() => setDeletingRole(r)} title="Delete" variant="delete" />
       </div>
     )},
   ];
@@ -74,30 +78,26 @@ const RolesPage = () => {
   return (
     <div>
       <PageHeader title="Roles" subtitle="Manage user roles" extra={
-        <Button type="primary" icon={<Plus size={16} />} onClick={openCreateModal}>Add Role</Button>
+        <FormButton onClick={openCreateModal}><Plus size={16} />Add Role</FormButton>
       } />
-      {!loading && roles.length === 0 ? (
+      {!isLoading && roles.length === 0 ? (
         <EmptyState title="No roles" />
       ) : (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <Table columns={columns} data={roles} loading={loading} rowKey="id" />
+          <Table columns={columns} data={roles} loading={isLoading} rowKey="id" />
         </div>
       )}
       <Modal title={isEditing ? "Edit Role" : "Create Role"} open={modalOpen} onClose={closeModal} width={460}>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Name</label>
+          <FormField label="Name" error={errors.name?.message}>
             <Controller name="name" control={control} render={({ field }) => <Input {...field} placeholder="Role name" />} />
-            {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name.message}</p>}
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Description</label>
+          </FormField>
+          <FormField label="Description" error={errors.description?.message}>
             <Controller name="description" control={control} render={({ field }) => <Input {...field} placeholder="Role description" />} />
-            {errors.description && <p className="text-xs text-red-500 mt-1">{errors.description.message}</p>}
-          </div>
+          </FormField>
           <div className="flex justify-end gap-3 pt-2">
-            <Button onClick={closeModal}>Cancel</Button>
-            <Button type="primary" htmlType="submit" loading={isSubmitting}>{isEditing ? "Update" : "Create"}</Button>
+            <FormButton variant="outline" onClick={closeModal}>Cancel</FormButton>
+            <FormButton type="submit" loading={isSubmitting}>{isEditing ? "Update" : "Create"}</FormButton>
           </div>
         </form>
       </Modal>

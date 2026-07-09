@@ -1,6 +1,5 @@
-import { useEffect } from "react";
-import { useAppDispatch, useAppSelector } from "@/redux/hooks";
-import { fetchDashboardThunk, fetchTeacherDashboardThunk, fetchStudentDashboardThunk } from "@/redux/slices/dashboardSlice";
+import { useAdminDashboard, useTeacherDashboard, useStudentDashboard } from "@/hooks/queries/useDashboard";
+import { useAuthStore } from "@/stores/authStore";
 import PageHeader from "@/components/atoms/common/PageHeader";
 import StatsCard from "@/components/molecules/StatsCard";
 import Loader from "@/components/atoms/common/Loader";
@@ -10,7 +9,11 @@ import { Users, UserCheck, UserX, Shield, Clock, BookOpen } from "lucide-react";
 import { formatDateTime } from "@/utils/formatDate";
 
 const AdminDashboard = () => {
-  const { summary } = useAppSelector((s) => s.dashboard);
+  const { data: res, isLoading } = useAdminDashboard();
+  const summary = res?.data;
+
+  if (isLoading) return <Loader />;
+
   return (
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -52,14 +55,10 @@ const AdminDashboard = () => {
 };
 
 const TeacherDashboard = () => {
-  const dispatch = useAppDispatch();
-  const { teacherSummary, loading } = useAppSelector((s) => s.dashboard);
+  const { data: res, isLoading } = useTeacherDashboard();
+  const teacherSummary = res?.data;
 
-  useEffect(() => {
-    dispatch(fetchTeacherDashboardThunk());
-  }, [dispatch]);
-
-  if (loading) return <Loader />;
+  if (isLoading) return <Loader />;
 
   return (
     <>
@@ -102,14 +101,10 @@ const TeacherDashboard = () => {
 };
 
 const StudentDashboard = () => {
-  const dispatch = useAppDispatch();
-  const { studentSummary, loading } = useAppSelector((s) => s.dashboard);
+  const { data: res, isLoading } = useStudentDashboard();
+  const studentSummary = res?.data;
 
-  useEffect(() => {
-    dispatch(fetchStudentDashboardThunk());
-  }, [dispatch]);
-
-  if (loading) return <Loader />;
+  if (isLoading) return <Loader />;
 
   return (
     <>
@@ -131,18 +126,8 @@ const StudentDashboard = () => {
 };
 
 const DashboardPage = () => {
-  const dispatch = useAppDispatch();
-  const { loading } = useAppSelector((s) => s.dashboard);
-  const { user } = useAppSelector((s) => s.auth);
+  const user = useAuthStore((s) => s.user);
   const role = user?.role;
-
-  useEffect(() => {
-    if (role === "admin") {
-      dispatch(fetchDashboardThunk());
-    }
-  }, [dispatch, role]);
-
-  if (loading && role === "admin") return <Loader />;
 
   return (
     <div>

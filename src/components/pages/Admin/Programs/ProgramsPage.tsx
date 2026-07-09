@@ -1,104 +1,164 @@
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useAppDispatch, useAppSelector } from "@/redux/hooks";
-import { fetchProgramsThunk, createProgramThunk, updateProgramThunk, deleteProgramThunk } from "@/redux/slices/programSlice";
+import { usePrograms, useCreateProgram, useUpdateProgram, useDeleteProgram } from "@/hooks/queries/usePrograms";
+import { useProgramSemesters, useAssignProgramSemesters, useRemoveProgramSemester } from "@/hooks/queries/useProgramSemesters";
+import { useSemesters } from "@/hooks/queries/useSemesters";
 import PageHeader from "@/components/atoms/common/PageHeader";
 import Table from "@/components/organism/Table";
 import Modal from "@/components/molecules/Modal";
 import ConfirmModal from "@/components/molecules/ConfirmModal";
 import EmptyState from "@/components/atoms/common/EmptyState";
 import StatusTag from "@/components/atoms/common/StatusTag";
+import ActionButton from "@/components/atoms/common/ActionButton";
+import FormField from "@/components/atoms/common/FormField";
+import FormButton from "@/components/atoms/common/FormButton";
 import { notifySuccess, notifyError } from "@/components/atoms/common/Toast";
+import { getErrorMessage } from "@/utils/helpers";
 import { formatDateTime } from "@/utils/formatDate";
-import { Button, Input, Switch } from "antd";
-import { Plus, Edit2, Trash2 } from "lucide-react";
+import { Checkbox, Input, Switch } from "antd";
+import { Plus, Edit2, Trash2, BookOpen } from "lucide-react";
 import type { Program, ProgramCreateRequest, ProgramUpdateRequest } from "@/types/program";
 import { programSchema } from "@/schemas/program";
 
 const ProgramsPage = () => {
-  const dispatch = useAppDispatch();
-  const { programs, loading } = useAppSelector((s) => s.programs);
+  const { data: programsRes, isLoading } = usePrograms();
+  const createProgram = useCreateProgram();
+  const updateProgram = useUpdateProgram();
+  const deleteProgram = useDeleteProgram();
+  const programs = programsRes?.data ?? [];
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProgram, setEditingProgram] = useState<Program | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Program | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  const [semesterModalOpen, setSemesterModalOpen] = useState(false);
+  const [semesterProgram, setSemesterProgram] = useState<Program | null>(null);
+  const { data: semestersRes } = useSemesters();
+  const allSemesters = semestersRes?.data ?? [];
+  const { data: assignedSemestersRes } = useProgramSemesters(semesterProgram?.id);
+  const assignedSemesters = assignedSemestersRes?.data ?? [];
+  const assignSemesters = useAssignProgramSemesters();
+  const [selectedSemesterIds, setSelectedSemesterIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (semesterModalOpen && assignedSemesters.length > 0) {
+      setSelectedSemesterIds(assignedSemesters.map((a) => a.semester_id));
+    }
+  }, [semesterModalOpen, assignedSemesters]);
 
   const { control, handleSubmit, reset, formState: { errors } } = useForm<ProgramCreateRequest>({
     resolver: zodResolver(programSchema),
     defaultValues: { code: "", name: "", description: "", is_active: true },
   });
 
-  useEffect(() => { dispatch(fetchProgramsThunk()); }, [dispatch]);
-
   const openCreateModal = () => { setEditingProgram(null); reset({ code: "", name: "", description: "", is_active: true }); setModalOpen(true); };
   const openEditModal = (program: Program) => { setEditingProgram(program); reset({ code: program.code, name: program.name, description: program.description ?? "", is_active: program.is_active }); setModalOpen(true); };
   const closeModal = () => { setModalOpen(false); setEditingProgram(null); reset({ code: "", name: "", description: "", is_active: true }); };
 
-  const onSubmit = async (data: ProgramCreateRequest) => {
-    if (editingProgram) {
-      const result = await dispatch(updateProgramThunk({ id: editingProgram.id, payload: data as ProgramUpdateRequest }));
-      if (updateProgramThunk.fulfilled.match(result)) { notifySuccess("Program updated"); closeModal(); }
-      else { notifyError("Failed to update program"); }
+  const openSemesterModal = (program: Program) => {
+    setSemesterProgram(program);
+    setSemesterModalOpen(true);
+  };
+
+  const closeSemesterModal = () => {
+    setSemesterModalOpen(false);
+    setSemesterProgram(null);
+    setSelectedSemesterIds([]);
+  };
+
+  const toggleSemester = (semesterId: string) => (checked: boolean) => {
+    if (checked) {
+      setSelectedSemesterIds((prev) => [...prev, semesterId]);
     } else {
-      const result = await dispatch(createProgramThunk(data));
-      if (createProgramThunk.fulfilled.match(result)) { notifySuccess("Program created"); closeModal(); }
-      else { notifyError("Failed to create program"); }
+      setSelectedSemesterIds((prev) => prev.filter((sid) => sid !== semesterId));
     }
+  };
+
+  const removeProgramSemester = useRemoveProgramSemester();
+
+  const handleSaveSemesters = async () => {
+    if (!semesterProgram) return;
+    try {
+      const currentlyAssigned = assignedSemesters.map((a) => a.semester_id);
+      const toRemove = currentlyAssigned.filter((sid) => !selectedSemesterIds.includes(sid));
+      const toAdd = selectedSemesterIds.filter((sid) => !currentlyAssigned.includes(sid));
+
+      const removals = toRemove.map((sid) => {
+        const assignment = assignedSemesters.find((a) => a.semester_id === sid);
+        return assignment ? removeProgramSemester.mutateAsync({ programId: semesterProgram.id, assignmentId: assignment.id }) : Promise.resolve();
+      });
+
+      await Promise.all([...removals, assignSemesters.mutateAsync({ programId: semesterProgram.id, semesterIds: toAdd })]);
+      notifySuccess("Semesters updated");
+      closeSemesterModal();
+    } catch (error) { notifyError(getErrorMessage(error)); }
+  };
+
+  const onSubmit = async (data: ProgramCreateRequest) => {
+    try {
+      if (editingProgram) {
+        await updateProgram.mutateAsync({ id: editingProgram.id, ...data } as Parameters<typeof updateProgram.mutateAsync>[0]);
+        notifySuccess("Program updated");
+      } else {
+        await createProgram.mutateAsync(data);
+        notifySuccess("Program created");
+      }
+      closeModal();
+    } catch (error) { notifyError(getErrorMessage(error)); }
   };
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
-    const result = await dispatch(deleteProgramThunk(deleteTarget.id));
-    if (deleteProgramThunk.fulfilled.match(result)) { notifySuccess("Program deleted"); setDeleteTarget(null); }
-    else { notifyError("Failed to delete program"); }
+    try {
+      await deleteProgram.mutateAsync(deleteTarget.id);
+      notifySuccess("Program deleted");
+      setDeleteTarget(null);
+    } catch (error) { notifyError(getErrorMessage(error)); }
     setDeleting(false);
   };
 
   const columns = [
-    { title: "Code", dataIndex: "code", key: "code", render: (v: string) => <span className="font-semibold text-indigo-600 text-xs uppercase">{v}</span> },
-    { title: "Name", dataIndex: "name", key: "name", render: (v: string) => <span className="font-medium text-gray-800">{v}</span> },
-    { title: "Description", dataIndex: "description", key: "description", render: (desc: string | null) => desc ?? <span className="text-gray-300">-</span> },
+    { title: "Code", dataIndex: "code", key: "code", sortable: true, render: (v: string) => <span className="font-semibold text-indigo-600 text-xs uppercase">{v}</span> },
+    { title: "Name", dataIndex: "name", key: "name", sortable: true, render: (v: string) => <span className="font-medium text-gray-800">{v}</span> },
+    { title: "Description", dataIndex: "description", key: "description", sortable: true, render: (desc: string | null) => desc ?? <span className="text-gray-300">-</span> },
     { title: "Active", key: "is_active", render: (_: unknown, r: Program) => <StatusTag status={r.is_active ? "active" : "inactive"} /> },
     { title: "Created", dataIndex: "created_at", key: "created_at", render: (date: string) => <span className="text-sm text-gray-400">{formatDateTime(date)}</span> },
     { title: "", key: "actions", render: (_: unknown, r: Program) => (
-      <div className="flex gap-2 justify-end">
-        <Button icon={<Edit2 size={14} />} size="small" onClick={() => openEditModal(r)} />
-        <Button icon={<Trash2 size={14} />} size="small" danger onClick={() => setDeleteTarget(r)} />
+      <div className="flex gap-1 justify-end">
+        <ActionButton icon={<BookOpen size={14} />} onClick={() => openSemesterModal(r)} title="Semesters" variant="edit" />
+        <ActionButton icon={<Edit2 size={14} />} onClick={() => openEditModal(r)} title="Edit" variant="edit" />
+        <ActionButton icon={<Trash2 size={14} />} onClick={() => setDeleteTarget(r)} title="Delete" variant="delete" />
       </div>
     )},
   ];
 
+  const getCheckboxValue = (semesterId: string) => selectedSemesterIds.includes(semesterId);
+
   return (
     <div>
       <PageHeader title="Programs" subtitle="Manage academic programs" extra={
-        <Button type="primary" icon={<Plus size={16} />} onClick={openCreateModal}>Add Program</Button>
+        <FormButton onClick={openCreateModal}><Plus size={16} />Add Program</FormButton>
       } />
-      {!loading && programs.length === 0 ? (
+      {!isLoading && programs.length === 0 ? (
         <EmptyState title="No programs" />
       ) : (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <Table columns={columns} data={programs} loading={loading} rowKey="id" />
+          <Table columns={columns} data={programs} loading={isLoading} rowKey="id" />
         </div>
       )}
       <Modal open={modalOpen} onClose={closeModal} title={editingProgram ? "Edit Program" : "Add Program"} width={520}>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Code</label>
+          <FormField label="Code" error={errors.code?.message}>
             <Controller name="code" control={control} render={({ field }) => <Input {...field} placeholder="e.g. CS101" />} />
-            {errors.code && <p className="text-xs text-red-500 mt-1">{errors.code.message}</p>}
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+          </FormField>
+          <FormField label="Name" error={errors.name?.message}>
             <Controller name="name" control={control} render={({ field }) => <Input {...field} placeholder="Computer Science" />} />
-            {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name.message}</p>}
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+          </FormField>
+          <FormField label="Description" error={errors.description?.message}>
             <Controller name="description" control={control} render={({ field }) => <Input {...field} placeholder="Optional description" />} />
-            {errors.description && <p className="text-xs text-red-500 mt-1">{errors.description.message}</p>}
-          </div>
+          </FormField>
           <div className="flex items-center gap-3">
             <label className="text-sm font-medium text-gray-700">Active</label>
             <Controller name="is_active" control={control} render={({ field: { value, onChange } }) => (
@@ -106,11 +166,38 @@ const ProgramsPage = () => {
             )} />
           </div>
           <div className="flex justify-end gap-3 pt-2">
-            <Button onClick={closeModal}>Cancel</Button>
-            <Button type="primary" htmlType="submit">{editingProgram ? "Update" : "Create"}</Button>
+            <FormButton variant="outline" onClick={closeModal}>Cancel</FormButton>
+            <FormButton type="submit">{editingProgram ? "Update" : "Create"}</FormButton>
           </div>
         </form>
       </Modal>
+
+      <Modal open={semesterModalOpen} onClose={closeSemesterModal} title={`Semesters — ${semesterProgram?.name ?? ""}`} width={480}>
+        <div className="space-y-3 py-2">
+          <p className="text-sm text-gray-400 mb-4">Select which semesters belong to this program.</p>
+          {allSemesters.length === 0 ? (
+            <EmptyState title="No semesters available" description="Create semesters first." />
+          ) : (
+            allSemesters.map((sem) => (
+              <label key={sem.id} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
+                <Checkbox
+                  checked={getCheckboxValue(sem.id)}
+                  onChange={(e) => toggleSemester(sem.id)(e.target.checked)}
+                />
+                <div>
+                  <span className="text-sm font-medium text-gray-800">{sem.code}</span>
+                  <span className="text-sm text-gray-500 ml-2">{sem.name}</span>
+                </div>
+              </label>
+            ))
+          )}
+        </div>
+        <div className="flex justify-end gap-3 pt-4 border-t border-gray-100 mt-4">
+          <FormButton variant="outline" onClick={closeSemesterModal}>Cancel</FormButton>
+          <FormButton onClick={handleSaveSemesters} loading={assignSemesters.isPending}>Save</FormButton>
+        </div>
+      </Modal>
+
       <ConfirmModal title="Delete Program?" description={`Delete "${deleteTarget?.name}"?`}
         open={!!deleteTarget} onClose={() => setDeleteTarget(null)} onConfirm={handleDelete} loading={deleting} />
     </div>

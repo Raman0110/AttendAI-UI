@@ -1,0 +1,101 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { jwtDecode } from "jwt-decode";
+import { loginApi, getProfileApi } from "@/api/auth";
+import { setAuthToken, clearAuthToken, getAuthToken } from "@/auth/authToken";
+import type { UserProfile, LoginRequest } from "@/types/auth";
+
+interface JwtPayload {
+  sub: string;
+  username: string;
+  role: string;
+  exp: number;
+}
+
+interface AuthState {
+  user: UserProfile | null;
+  token: string | null;
+  isAuthenticated: boolean;
+  loading: boolean;
+  error: string | null;
+  login: (payload: LoginRequest) => Promise<void>;
+  fetchProfile: () => Promise<void>;
+  logout: () => void;
+  clearError: () => void;
+}
+
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set, get) => ({
+      user: null,
+      token: getAuthToken(),
+      isAuthenticated: !!getAuthToken(),
+      loading: false,
+      error: null,
+
+      login: async (payload: LoginRequest) => {
+        set({ loading: true, error: null });
+        try {
+          const response = await loginApi(payload);
+          const token = response.data.access_token;
+          setAuthToken(token);
+          const decoded = jwtDecode<JwtPayload>(token);
+          set({
+            token,
+            isAuthenticated: true,
+            loading: false,
+            user: {
+              id: decoded.sub,
+              username: decoded.username,
+              role: decoded.role,
+              email: "",
+              full_name: null,
+              is_active: true,
+              is_superuser: false,
+              created_at: "",
+              updated_at: "",
+              semester_id: null,
+              program_id: null,
+            },
+          });
+          get().fetchProfile();
+        } catch (error: unknown) {
+          const err = error as { response?: { data?: { message?: string } } };
+          set({
+            loading: false,
+            error: err.response?.data?.message || "Login failed",
+          });
+        }
+      },
+
+      fetchProfile: async () => {
+        set({ loading: true });
+        try {
+          const response = await getProfileApi();
+          set({ user: response.data, loading: false });
+        } catch (error: unknown) {
+          const err = error as { response?: { data?: { message?: string } } };
+          set({
+            loading: false,
+            error: err.response?.data?.message || "Failed to fetch profile",
+          });
+        }
+      },
+
+      logout: () => {
+        clearAuthToken();
+        set({ user: null, token: null, isAuthenticated: false, error: null });
+      },
+
+      clearError: () => set({ error: null }),
+    }),
+    {
+      name: "attendai-auth",
+      partialize: (state) => ({
+        user: state.user,
+        token: state.token,
+        isAuthenticated: state.isAuthenticated,
+      }),
+    }
+  )
+);
