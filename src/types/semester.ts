@@ -4,8 +4,6 @@ export interface Semester {
   name: string;
   description: string | null;
   is_active: boolean;
-  program_id: string | null;
-  program_name: string | null;
   created_at: string;
 }
 
@@ -14,7 +12,6 @@ export interface SemesterCreateRequest {
   name: string;
   description?: string;
   is_active?: boolean;
-  program_id?: string;
 }
 
 export interface SemesterUpdateRequest {
@@ -22,5 +19,15 @@ export interface SemesterUpdateRequest {
   name?: string;
   description?: string;
   is_active?: boolean;
-  program_id?: string;
+}
+
+export interface ProgramSemester {
+  id: string;
+  program_id: string;
+  program_name: string | null;
+  semester_id: string;
+  semester_name: string | null;
+  semester_code: string | null;
+  is_active: boolean;
+  created_date: string;
 }

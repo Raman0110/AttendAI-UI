@@ -1,0 +1,55 @@
+import { Suspense } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { AppLayout } from '@/layouts/AppLayout';
+import { flattenRoutes } from '@/shared/utils/routeUtils';
+import { protectedRoutes, publicRoutes } from '@/config/routes.config';
+import { AuthGuard, PermissionGuard } from '@/router/guards';
+import Loader from '@/components/atoms/common/Loader';
+
+const flatPublic = flattenRoutes(publicRoutes);
+const flatProtected = flattenRoutes(protectedRoutes);
+
+const AppRouter = () => {
+  return (
+    <Suspense fallback={<Loader />}>
+      <Routes>
+        {flatPublic.map(
+          ({ path, element: Component }) =>
+            Component && (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  <AuthGuard requireAuth={false}>
+                    <Component />
+                  </AuthGuard>
+                }
+              />
+            ),
+        )}
+
+        <Route element={<AuthGuard requireAuth><AppLayout /></AuthGuard>}>
+          {flatProtected.map(
+            ({ path, element: Component, meta }) =>
+              Component && (
+                <Route
+                  key={path}
+                  path={path}
+                  element={
+                    <PermissionGuard roles={meta?.roles}>
+                      <Component />
+                    </PermissionGuard>
+                  }
+                />
+              ),
+          )}
+        </Route>
+
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </Suspense>
+  );
+};
+
+export default AppRouter;

@@ -1,21 +1,21 @@
-import { useEffect, useState, useRef } from "react";
-import { useAppDispatch, useAppSelector } from "@/redux/hooks";
-import { fetchFaceEncodingsThunk, registerFaceFromImageThunk, deleteFaceEncodingThunk } from "@/redux/slices/faceEncodingSlice";
-import { fetchUsersThunk } from "@/redux/slices/userSlice";
+import { useState, useRef } from "react";
+import { useFaceEncodingsByUser, useRegisterFaceFromImage, useDeleteFaceEncoding } from "@/hooks/queries/useFaceEncodings";
+import { useUsers } from "@/hooks/queries/useUsers";
 import PageHeader from "@/components/atoms/common/PageHeader";
 import Table from "@/components/organism/Table";
 import EmptyState from "@/components/atoms/common/EmptyState";
 import Modal from "@/components/molecules/Modal";
 import ConfirmModal from "@/components/molecules/ConfirmModal";
+import ActionButton from "@/components/atoms/common/ActionButton";
 import { notifySuccess, notifyError } from "@/components/atoms/common/Toast";
-import { Button, Select } from "antd";
+import { Select } from "antd";
+import FormButton from "@/components/atoms/common/FormButton";
 import { Camera, Trash2, Loader2, CheckCircle2, Circle, User } from "lucide-react";
 import { formatDateTime } from "@/utils/formatDate";
 import Webcam from "react-webcam";
 import { captureFrameDataUrl } from "@/utils/captureFrame";
-import type { ColumnsType } from "antd/es/table";
+
 import type { FaceEncoding } from "@/types/faceEncoding";
-import type { User as UserType } from "@/types/user";
 
 interface AngleSlot {
   key: string;
@@ -33,29 +33,25 @@ const ANGLES: AngleSlot[] = [
 ];
 
 const FaceEncodingPage = () => {
-  const dispatch = useAppDispatch();
-  const { encodings, loading } = useAppSelector((s) => s.faceEncodings);
-  const { users } = useAppSelector((s) => s.users);
+  const { data: usersRes } = useUsers();
+  const users = usersRes?.data ?? [];
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const { data: encodingsRes, isLoading } = useFaceEncodingsByUser(selectedUserId ?? "");
+  const encodings = encodingsRes?.data ?? [];
+  const registerFace = useRegisterFaceFromImage();
+  const deleteFaceEncoding = useDeleteFaceEncoding();
+
   const webcamRef = useRef<Webcam>(null);
   const [openCapture, setOpenCapture] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [angles, setAngles] = useState<AngleSlot[]>(ANGLES.map((a) => ({ ...a })));
   const [currentIndex, setCurrentIndex] = useState(0);
   const [saving, setSaving] = useState(false);
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
   const selectedUser = users.find((u) => u.id === selectedUserId);
-
-  useEffect(() => {
-    if (users.length === 0) dispatch(fetchUsersThunk());
-  }, [dispatch, users.length]);
-
-  useEffect(() => {
-    if (selectedUserId) dispatch(fetchFaceEncodingsThunk(selectedUserId));
-  }, [dispatch, selectedUserId]);
-
   const currentAngle = angles[currentIndex];
   const doneCount = angles.filter((a) => a.done).length;
+  const allDone = doneCount === angles.length;
 
   const handleCapture = async () => {
     const videoEl = webcamRef.current?.video;
@@ -65,12 +61,7 @@ const FaceEncodingPage = () => {
     const imageBase64 = captureFrameDataUrl(videoEl).replace(/^data:image\/jpeg;base64,/, "");
 
     try {
-      await dispatch(
-        registerFaceFromImageThunk({
-          user_id: selectedUserId,
-          image_base64: imageBase64,
-        })
-      ).unwrap();
+      await registerFace.mutateAsync({ user_id: selectedUserId, image_base64: imageBase64 });
       notifySuccess(`${currentAngle.label} captured`);
 
       const next = [...angles];
@@ -81,7 +72,7 @@ const FaceEncodingPage = () => {
         setCurrentIndex(currentIndex + 1);
       }
     } catch (err) {
-      notifyError(err as string || "No face detected. Ensure your face is clearly visible and well-lit.");
+      notifyError((err as { message?: string })?.message || "No face detected. Ensure your face is clearly visible and well-lit.");
     }
     setSaving(false);
   };
@@ -108,21 +99,20 @@ const FaceEncodingPage = () => {
   const handleDelete = async () => {
     if (!deleteId) return;
     try {
-      await dispatch(deleteFaceEncodingThunk(deleteId)).unwrap();
+      await deleteFaceEncoding.mutateAsync(deleteId);
       notifySuccess("Face encoding deleted");
       setDeleteId(null);
-    } catch (err) {
-      notifyError(err as string || "Failed to delete");
+    } catch {
+      notifyError("Failed to delete");
     }
   };
 
-  const allDone = doneCount === angles.length;
-
-  const columns: ColumnsType<FaceEncoding> = [
+  const columns = [
     {
       title: "User",
       dataIndex: "user_name",
       key: "user_name",
+      sortable: true,
       render: (v: string | null) => (
         <span className="text-sm font-medium text-gray-700">{v || "Unknown"}</span>
       ),
@@ -131,18 +121,14 @@ const FaceEncodingPage = () => {
       title: "Created At",
       dataIndex: "created_at",
       key: "created_at",
+      sortable: true,
       render: (v: string) => formatDateTime(v),
     },
     {
       title: "Actions",
       key: "actions",
-      render: (_, record) => (
-        <Button
-          danger
-          size="small"
-          icon={<Trash2 size={14} />}
-          onClick={() => setDeleteId(record.id)}
-        />
+      render: (_: unknown, record: FaceEncoding) => (
+        <ActionButton icon={<Trash2 size={14} />} onClick={() => setDeleteId(record.id)} title="Delete" variant="delete" />
       ),
     },
   ];
@@ -167,14 +153,14 @@ const FaceEncodingPage = () => {
                   value: u.id,
                 }))}
             />
-            <Button
-              type="primary"
+            <FormButton
+              variant="primary"
               icon={<Camera size={16} />}
               onClick={handleOpenCapture}
               disabled={!selectedUserId}
             >
               Capture Face
-            </Button>
+            </FormButton>
           </div>
         }
       />
@@ -187,18 +173,18 @@ const FaceEncodingPage = () => {
         />
       )}
 
-      {selectedUserId && loading && (
+      {selectedUserId && isLoading && (
         <div className="text-center py-12 text-gray-400">Loading...</div>
       )}
 
-      {selectedUserId && !loading && encodings.length === 0 && (
+      {selectedUserId && !isLoading && encodings.length === 0 && (
         <EmptyState
           title="No face encodings"
           description="This user has no face encodings. Capture their face from multiple angles to register them."
         />
       )}
 
-      {selectedUserId && !loading && encodings.length > 0 && (
+      {selectedUserId && !isLoading && encodings.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="px-6 py-3 border-b border-gray-50 bg-gray-50/50">
             <p className="text-sm text-gray-500">
@@ -246,7 +232,7 @@ const FaceEncodingPage = () => {
               <p className="text-sm text-gray-400">
                 {selectedUser?.full_name || selectedUser?.username} is registered from {angles.length} angles.
               </p>
-              <Button type="primary" onClick={handleClose}>Done</Button>
+              <FormButton variant="primary" onClick={handleClose}>Done</FormButton>
             </div>
           ) : (
             <>
@@ -264,16 +250,15 @@ const FaceEncodingPage = () => {
                 <p className="text-xs text-gray-400 mt-1">{doneCount} / {angles.length} captured</p>
               </div>
 
-              <Button
-                type="primary"
+              <FormButton
+                variant="primary"
                 block
-                size="large"
                 icon={saving ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}
                 onClick={handleCapture}
                 disabled={saving}
               >
                 {saving ? "Saving..." : `Capture ${currentAngle.label}`}
-              </Button>
+              </FormButton>
             </>
           )}
         </div>

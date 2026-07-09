@@ -1,28 +1,23 @@
 import { BrowserRouter } from "react-router-dom";
-import { Provider } from "react-redux";
-import { PersistGate } from "redux-persist/integration/react";
-import { ConfigProvider } from "antd";
-import { store, persistor } from "@/redux/store";
-import AppRoutes from "./AppRoutes";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import { queryClient } from "@/lib/queryClient";
+import { ThemeProvider, AntdThemeProvider } from "@/provider";
+import AppRouter from "@/router/AppRouter";
+
+import "@/styles/styles.css";
 
 const App = () => (
-  <Provider store={store}>
-    <PersistGate loading={null} persistor={persistor}>
-      <ConfigProvider
-        theme={{
-          token: {
-            colorPrimary: "#4f46e5",
-            borderRadius: 8,
-            fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
-          },
-        }}
-      >
+  <QueryClientProvider client={queryClient}>
+    <ThemeProvider>
+      <AntdThemeProvider>
         <BrowserRouter>
-          <AppRoutes />
+          <AppRouter />
         </BrowserRouter>
-      </ConfigProvider>
-    </PersistGate>
-  </Provider>
+      </AntdThemeProvider>
+    </ThemeProvider>
+    <ReactQueryDevtools initialIsOpen={false} />
+  </QueryClientProvider>
 );
 
 export default App;
