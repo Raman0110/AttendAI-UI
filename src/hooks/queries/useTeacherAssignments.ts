@@ -32,7 +32,7 @@ export function useAssignTeacher() {
 export function useBulkAssignTeacher() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ userId, assignments }: { userId: string; assignments: { program_id: string; semester_id: string }[] }) =>
+    mutationFn: ({ userId, assignments }: { userId: string; assignments: { program_id: string; semester_id: string; subject_id: string }[] }) =>
       bulkAssignTeacherApi(userId, assignments),
     onSuccess: (_data, variables) =>
       qc.invalidateQueries({ queryKey: teacherAssignmentKeys.byUser(variables.userId) }),

@@ -6,6 +6,8 @@ export interface TeacherAssignment {
   program_name: string | null;
   semester_id: string;
   semester_name: string | null;
+  subject_id: string;
+  subject_name: string | null;
   is_active: boolean;
   created_date: string;
 }
@@ -14,4 +16,5 @@ export interface TeacherAssignmentCreateRequest {
   teacher_id: string;
   program_id: string;
   semester_id: string;
+  subject_id: string;
 }
