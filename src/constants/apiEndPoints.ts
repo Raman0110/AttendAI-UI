@@ -26,6 +26,7 @@ export const ENDPOINTS = {
     SCAN_BATCH: "/attendance/scan-batch",
     SCAN_BATCH_IMAGES: "/attendance/scan-batch-from-images",
     EXPORT: "/attendance/export",
+    SUMMARY: "/attendance/summary",
   },
   FACE_ENCODINGS: {
     BASE: "/face-encodings",
@@ -70,5 +71,13 @@ export const ENDPOINTS = {
     SUMMARY: "/dashboard/summary",
     TEACHER_SUMMARY: "/dashboard/teacher-summary",
     STUDENT_SUMMARY: "/dashboard/student-summary",
+  },
+  CLASS_SESSIONS: {
+    BASE: "/class-sessions",
+    BY_ID: (id: string) => `/class-sessions/${id}`,
+  },
+  SUBJECTS: {
+    BASE: "/subjects",
+    BY_ID: (id: string) => `/subjects/${id}`,
   },
 } as const;

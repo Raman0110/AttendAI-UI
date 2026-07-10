@@ -3,6 +3,7 @@ import { useAttendanceByDate, useMarkAttendance, useScanBatchImages } from "@/ho
 import { useUsers } from "@/hooks/queries/useUsers";
 import { usePrograms } from "@/hooks/queries/usePrograms";
 import { useSemesters } from "@/hooks/queries/useSemesters";
+import { useSubjects } from "@/hooks/queries/useSubjects";
 import { useTeacherAssignments } from "@/hooks/queries/useTeacherAssignments";
 import { useAuthStore } from "@/stores/authStore";
 import PageHeader from "@/components/atoms/common/PageHeader";
@@ -43,13 +44,16 @@ const AttendancePage = () => {
   const programs = programsRes?.data ?? [];
   const { data: semestersRes } = useSemesters();
   const semesters = semestersRes?.data ?? [];
+  const { data: subjectsRes } = useSubjects();
+  const subjects = subjectsRes?.data ?? [];
   const { data: assignmentsRes } = useTeacherAssignments(isTeacher ? user?.id ?? "" : "");
   const assignments = assignmentsRes?.data ?? [];
 
   const [selectedProgram, setSelectedProgram] = useState<string | undefined>(undefined);
   const [selectedSemester, setSelectedSemester] = useState<string | undefined>(undefined);
+  const [selectedSubject, setSelectedSubject] = useState<string | undefined>(undefined);
 
-  const { data: recordsRes, isLoading } = useAttendanceByDate(today, selectedProgram, selectedSemester);
+  const { data: recordsRes, isLoading } = useAttendanceByDate(today, selectedProgram, selectedSemester, selectedSubject);
   const records = recordsRes?.data ?? [];
   const markAttendance = useMarkAttendance();
   const scanBatch = useScanBatchImages();
@@ -83,6 +87,14 @@ const AttendancePage = () => {
     );
   }, [assignments, selectedProgram, isTeacher]);
 
+  const teacherAssignedSubjectIds = useMemo(() => {
+    if (!isTeacher) return null;
+    if (!selectedProgram || !selectedSemester) return new Set(assignments.map((a) => a.subject_id));
+    return new Set(
+      assignments.filter((a) => a.program_id === selectedProgram && a.semester_id === selectedSemester).map((a) => a.subject_id),
+    );
+  }, [assignments, selectedProgram, selectedSemester, isTeacher]);
+
   const programOptions = isTeacher && teacherAssignedProgramIds
     ? programs.filter((p) => teacherAssignedProgramIds.has(p.id))
     : programs;
@@ -90,6 +102,10 @@ const AttendancePage = () => {
   const semesterOptions = isTeacher && teacherAssignedSemesterIds
     ? semesters.filter((s) => teacherAssignedSemesterIds.has(s.id))
     : semesters;
+
+  const subjectOptions = isTeacher && teacherAssignedSubjectIds
+    ? subjects.filter((s) => teacherAssignedSubjectIds.has(s.id))
+    : subjects;
 
   const matched = cumulativeResults.filter((r) => r.status === "matched").length;
   const alreadyMarked = cumulativeResults.filter((r) => r.status === "already_marked").length;
@@ -135,6 +151,7 @@ const AttendancePage = () => {
 
   const doScan = useCallback(async () => {
     if (scanningRef.current) return;
+    if (!selectedProgram || !selectedSemester || !selectedSubject) return;
     scanningRef.current = true;
 
     const video = videoRef.current;
@@ -150,7 +167,12 @@ const AttendancePage = () => {
     }
 
     try {
-      const res = await scanBatch.mutateAsync({ images: [image] });
+      const res = await scanBatch.mutateAsync({
+        images: [image],
+        program_id: selectedProgram,
+        semester_id: selectedSemester,
+        subject_id: selectedSubject,
+      });
       const result = res.data;
 
       const boxes: FaceBoxData[] = [];
@@ -183,7 +205,7 @@ const AttendancePage = () => {
     } finally {
       scanningRef.current = false;
     }
-  }, [drawBoxes, scanBatch]);
+  }, [drawBoxes, scanBatch, selectedProgram, selectedSemester, selectedSubject]);
 
   const startScan = async () => {
     setMode("scan");
@@ -231,11 +253,12 @@ const AttendancePage = () => {
   };
 
   const handleMarkAttendance = async () => {
-    if (!selectedUser) return;
+    if (!selectedUser || !selectedSubject) return;
     setMarking(true);
     try {
       await markAttendance.mutateAsync({
         user_id: selectedUser,
+        subject_id: selectedSubject,
         time: new Date().toTimeString().slice(0, 8),
         date: today,
         status: "present",
@@ -364,12 +387,15 @@ const AttendancePage = () => {
                         ? "bg-emerald-50 text-emerald-700"
                         : r.status === "already_marked"
                         ? "bg-yellow-50 text-yellow-700"
+                        : r.status === "not_enrolled"
+                        ? "bg-gray-50 text-gray-600"
                         : "bg-red-50 text-red-600"
                     }`}
                   >
                     {r.status === "matched" && <UserCheck size={14} />}
                     {r.status === "already_marked" && <span className="text-xs">⏺</span>}
                     {r.status === "unrecognized" && <span className="text-xs">❌</span>}
+                    {r.status === "not_enrolled" && <span className="text-xs">🚫</span>}
                     <span className="flex-1 truncate font-medium">
                       {r.user_name || "Unknown"}
                     </span>
@@ -398,33 +424,43 @@ const AttendancePage = () => {
             <FormButton variant="primary" icon={<Plus size={16} />} onClick={() => setMarkOpen(true)}>
               Mark Attendance
             </FormButton>
-            <FormButton variant="outline" icon={<ScanLine size={16} />} onClick={startScan}>
+            <FormButton variant="outline" icon={<ScanLine size={16} />} onClick={startScan} disabled={!selectedSubject}>
               Start Scan
             </FormButton>
           </div>
         }
       />
 
-      <div className="flex items-center gap-3 mb-4">
+      <div className="flex items-center gap-3 mb-4 flex-wrap">
         <Select
           placeholder={isTeacher ? "Assigned Programs" : "All Programs"}
           allowClear
-          style={{ width: 240 }}
+          style={{ width: 200 }}
           value={selectedProgram}
-          onChange={(val) => { setSelectedProgram(val); setSelectedSemester(undefined); }}
+          onChange={(val) => { setSelectedProgram(val); setSelectedSemester(undefined); setSelectedSubject(undefined); }}
           options={programOptions.map((p) => ({ label: p.name, value: p.id }))}
         />
         <Select
           placeholder={isTeacher ? "Assigned Semesters" : "All Semesters"}
           allowClear
-          style={{ width: 240 }}
+          style={{ width: 200 }}
           value={selectedSemester}
-          onChange={setSelectedSemester}
+          onChange={(val) => { setSelectedSemester(val); setSelectedSubject(undefined); }}
           options={semesterOptions.map((s) => ({ label: s.name, value: s.id }))}
+        />
+        <Select
+          placeholder="Subject"
+          allowClear
+          style={{ width: 200 }}
+          value={selectedSubject}
+          onChange={setSelectedSubject}
+          options={subjectOptions.map((s) => ({ label: `${s.name} (${s.code})`, value: s.id }))}
         />
       </div>
 
-      {isLoading ? (
+      {!selectedProgram || !selectedSemester || !selectedSubject ? (
+        <EmptyState title="Select Program, Semester & Subject" description="Choose a program, semester, and subject above to view attendance records." />
+      ) : isLoading ? (
         <div className="text-center py-16 text-gray-300">Loading attendance records...</div>
       ) : records.length === 0 ? (
         <EmptyState title="No records today" description="No attendance has been marked for today." />
@@ -462,7 +498,7 @@ const AttendancePage = () => {
             icon={<UserCheck size={16} />}
             onClick={handleMarkAttendance}
             loading={marking}
-            disabled={!selectedUser}
+            disabled={!selectedUser || !selectedSubject}
           >
             Mark as Present
           </FormButton>

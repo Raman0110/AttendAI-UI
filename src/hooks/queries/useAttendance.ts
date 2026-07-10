@@ -11,14 +11,15 @@ import {
   createAttendanceApi,
   updateAttendanceApi,
   deleteAttendanceApi,
+  getAttendanceSummaryApi,
 } from "@/api/attendance";
-import type { ScanBatchImagesRequest } from "@/types/attendance";
+import type { ScanBatchImagesRequest, ScanBatchRequest } from "@/types/attendance";
 
 export const attendanceKeys = {
   all: ["attendance"] as const,
   byUser: (userId: string) => ["attendance", "user", userId] as const,
-  byDate: (date: string, programId?: string, semesterId?: string) =>
-    ["attendance", "date", date, programId, semesterId] as const,
+  byDate: (date: string, programId?: string, semesterId?: string, subjectId?: string) =>
+    ["attendance", "date", date, programId, semesterId, subjectId] as const,
   byId: (id: string) => ["attendance", id] as const,
 };
 
@@ -30,11 +31,11 @@ export function useAttendanceByUser(userId: string) {
   });
 }
 
-export function useAttendanceByDate(date: string, programId?: string, semesterId?: string) {
+export function useAttendanceByDate(date: string, programId?: string, semesterId?: string, subjectId?: string) {
   return useQuery({
-    queryKey: attendanceKeys.byDate(date, programId, semesterId),
-    queryFn: () => getAttendanceByDateApi(date, programId, semesterId),
-    enabled: !!date,
+    queryKey: attendanceKeys.byDate(date, programId, semesterId, subjectId),
+    queryFn: () => getAttendanceByDateApi(date, programId, semesterId, subjectId),
+    enabled: !!date && !!programId && !!semesterId && !!subjectId,
   });
 }
 
@@ -49,7 +50,8 @@ export function useMarkAttendance() {
 export function useScanAttendance() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (encoding: number[]) => scanFaceAttendanceApi(encoding),
+    mutationFn: ({ encoding, subjectId }: { encoding: number[]; subjectId: string }) =>
+      scanFaceAttendanceApi(encoding, subjectId),
     onSuccess: () => qc.invalidateQueries({ queryKey: attendanceKeys.all }),
   });
 }
@@ -57,7 +59,7 @@ export function useScanAttendance() {
 export function useScanBatch() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (encodings: number[][]) => scanBatchAttendanceApi(encodings),
+    mutationFn: (payload: ScanBatchRequest) => scanBatchAttendanceApi(payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: attendanceKeys.all }),
   });
 }
@@ -92,5 +94,13 @@ export function useDeleteAttendance() {
   return useMutation({
     mutationFn: deleteAttendanceApi,
     onSuccess: () => qc.invalidateQueries({ queryKey: attendanceKeys.all }),
+  });
+}
+
+export function useAttendanceSummary(programId?: string, semesterId?: string, subjectId?: string, startDate?: string, endDate?: string) {
+  return useQuery({
+    queryKey: ["attendance", "summary", programId, semesterId, subjectId, startDate, endDate],
+    queryFn: () => getAttendanceSummaryApi(programId!, semesterId!, subjectId!, startDate!, endDate!),
+    enabled: !!programId && !!semesterId && !!subjectId && !!startDate && !!endDate,
   });
 }

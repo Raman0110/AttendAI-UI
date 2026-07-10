@@ -15,7 +15,7 @@ export const assignTeacherApi = async (userId: string, payload: TeacherAssignmen
   return data;
 };
 
-export const bulkAssignTeacherApi = async (userId: string, payload: { program_id: string; semester_id: string }[]): Promise<ApiResponse<TeacherAssignment[]>> => {
+export const bulkAssignTeacherApi = async (userId: string, payload: { program_id: string; semester_id: string; subject_id: string }[]): Promise<ApiResponse<TeacherAssignment[]>> => {
   const { data } = await axios.post<ApiResponse<TeacherAssignment[]>>(ENDPOINTS.TEACHER_ASSIGNMENTS.BULK(userId), payload);
   return data;
 };

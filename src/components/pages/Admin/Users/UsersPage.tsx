@@ -3,6 +3,7 @@ import { useUsers, useUpdateUser, useDeleteUser } from "@/hooks/queries/useUsers
 import { useRoles } from "@/hooks/queries/useRoles";
 import { usePrograms } from "@/hooks/queries/usePrograms";
 import { useSemesters } from "@/hooks/queries/useSemesters";
+import { useSubjects } from "@/hooks/queries/useSubjects";
 import { useTeacherAssignments, useBulkAssignTeacher, useUnassignTeacher } from "@/hooks/queries/useTeacherAssignments";
 import PageHeader from "@/components/atoms/common/PageHeader";
 import Table from "@/components/organism/Table";
@@ -39,6 +40,8 @@ const UsersPage = () => {
   const programs = programsRes?.data ?? [];
   const { data: semestersRes } = useSemesters();
   const semesters = semestersRes?.data ?? [];
+  const { data: subjectsRes } = useSubjects();
+  const subjects = subjectsRes?.data ?? [];
 
   const updateUser = useUpdateUser();
   const deleteUser = useDeleteUser();
@@ -57,6 +60,7 @@ const UsersPage = () => {
   const [assigningUser, setAssigningUser] = useState<User | null>(null);
   const [selectedProgram, setSelectedProgram] = useState<string | undefined>(undefined);
   const [selectedSemester, setSelectedSemester] = useState<string | undefined>(undefined);
+  const [selectedSubject, setSelectedSubject] = useState<string | undefined>(undefined);
 
   const { data: assignmentsRes } = useTeacherAssignments(assigningUser?.id ?? "");
   const assignments = assignmentsRes?.data ?? [];
@@ -135,19 +139,21 @@ const UsersPage = () => {
     setAssigningUser(user);
     setSelectedProgram(undefined);
     setSelectedSemester(undefined);
+    setSelectedSubject(undefined);
     setAssignModalOpen(true);
   };
 
   const handleAssign = async () => {
-    if (!assigningUser || !selectedProgram || !selectedSemester) return;
+    if (!assigningUser || !selectedProgram || !selectedSemester || !selectedSubject) return;
     try {
       await bulkAssign.mutateAsync({
         userId: assigningUser.id,
-        assignments: [{ program_id: selectedProgram, semester_id: selectedSemester }],
+        assignments: [{ program_id: selectedProgram, semester_id: selectedSemester, subject_id: selectedSubject }],
       });
       notifySuccess("Teacher assigned");
       setSelectedProgram(undefined);
       setSelectedSemester(undefined);
+      setSelectedSubject(undefined);
     } catch (error) { notifyError(getErrorMessage(error)); }
   };
 
@@ -271,7 +277,7 @@ const UsersPage = () => {
         )}
       </Modal>
 
-      <Modal title={`Assignments: ${assigningUser?.full_name || assigningUser?.username || ""}`} open={assignModalOpen} onClose={() => setAssignModalOpen(false)} width={520}>
+      <Modal title={`Assignments: ${assigningUser?.full_name || assigningUser?.username || ""}`} open={assignModalOpen} onClose={() => setAssignModalOpen(false)} width={600}>
         <div className="space-y-4">
           <div className="flex items-end gap-3">
             <div className="flex-1">
@@ -284,7 +290,12 @@ const UsersPage = () => {
               <Select style={{ width: "100%" }} placeholder="Select semester" value={selectedSemester} onChange={setSelectedSemester}
                 options={semesters.map((s) => ({ label: s.name, value: s.id }))} />
             </div>
-            <FormButton onClick={handleAssign} disabled={!selectedProgram || !selectedSemester} className="!px-4 !py-2 !text-sm">Assign</FormButton>
+            <div className="flex-1">
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Subject</label>
+              <Select style={{ width: "100%" }} placeholder="Select subject" value={selectedSubject} onChange={setSelectedSubject}
+                options={subjects.map((s) => ({ label: `${s.name} (${s.code})`, value: s.id }))} />
+            </div>
+            <FormButton onClick={handleAssign} disabled={!selectedProgram || !selectedSemester || !selectedSubject} className="!px-4 !py-2 !text-sm">Assign</FormButton>
           </div>
           <div className="border-t pt-4">
             <h4 className="text-sm font-semibold text-gray-700 mb-3">Current Assignments</h4>
@@ -297,6 +308,7 @@ const UsersPage = () => {
                     <div className="flex items-center gap-2">
                       <Tag color="blue">{a.program_name || a.program_id.slice(0, 8)}</Tag>
                       <Tag color="green">{a.semester_name || a.semester_id.slice(0, 8)}</Tag>
+                      <Tag color="purple">{a.subject_name || a.subject_id.slice(0, 8)}</Tag>
                     </div>
                     <FormButton variant="outline" onClick={() => handleUnassign(a.id)}>Remove</FormButton>
                   </div>

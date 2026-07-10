@@ -11,6 +11,7 @@ const statusColorMap: Record<string, string> = {
   admin: "bg-purple-50 text-purple-600",
   student: "bg-blue-50 text-blue-600",
   teacher: "bg-cyan-50 text-cyan-600",
+  not_enrolled: "bg-gray-50 text-gray-500",
 };
 
 const StatusTag = ({ status }: StatusTagProps) => {

@@ -14,5 +14,6 @@ export const ROUTES = {
     PERMISSIONS: "/admin/permissions",
     MODULE_PERMISSIONS: "/admin/module-permissions",
     ROLE_MODULE_PERMISSIONS: "/admin/role-module-permissions",
+    SUBJECTS: "/admin/subjects",
   },
 } as const;
