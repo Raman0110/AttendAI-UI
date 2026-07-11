@@ -12,6 +12,12 @@ export interface ClassSessionCreateRequest {
   topic?: string | null;
 }
 
+export interface StartSessionRequest {
+  program_id: string;
+  semester_id: string;
+  subject_id: string;
+}
+
 export const getClassSessionsApi = async (
   programId: string, semesterId: string, startDate: string, endDate: string,
 ): Promise<ApiResponse<ClassSession[]>> => {
@@ -23,6 +29,16 @@ export const getClassSessionsApi = async (
 
 export const createClassSessionApi = async (payload: ClassSessionCreateRequest): Promise<ApiResponse<ClassSession>> => {
   const { data } = await axios.post<ApiResponse<ClassSession>>(ENDPOINTS.CLASS_SESSIONS.BASE, payload);
+  return data;
+};
+
+export const startSessionApi = async (payload: StartSessionRequest): Promise<ApiResponse<ClassSession>> => {
+  const { data } = await axios.post<ApiResponse<ClassSession>>(`${ENDPOINTS.CLASS_SESSIONS.BASE}/start`, payload);
+  return data;
+};
+
+export const endSessionApi = async (sessionId: string): Promise<ApiResponse<ClassSession>> => {
+  const { data } = await axios.post<ApiResponse<ClassSession>>(`${ENDPOINTS.CLASS_SESSIONS.BY_ID(sessionId)}/end`);
   return data;
 };
 

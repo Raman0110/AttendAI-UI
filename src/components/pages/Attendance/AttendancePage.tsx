@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useMemo } from "react";
 import { useAttendanceByDate, useMarkAttendance, useScanBatchImages } from "@/hooks/queries/useAttendance";
+import { useStartSession, useEndSession } from "@/hooks/queries/useClassSessions";
 import { useUsers } from "@/hooks/queries/useUsers";
 import { usePrograms } from "@/hooks/queries/usePrograms";
 import { useSemesters } from "@/hooks/queries/useSemesters";
@@ -12,6 +13,7 @@ import StatusTag from "@/components/atoms/common/StatusTag";
 import EmptyState from "@/components/atoms/common/EmptyState";
 import Modal from "@/components/molecules/Modal";
 import { notifySuccess, notifyError } from "@/components/atoms/common/Toast";
+import { getErrorMessage } from "@/utils/helpers";
 import { Select } from "antd";
 import FormButton from "@/components/atoms/common/FormButton";
 import {
@@ -57,6 +59,8 @@ const AttendancePage = () => {
   const records = recordsRes?.data ?? [];
   const markAttendance = useMarkAttendance();
   const scanBatch = useScanBatchImages();
+  const startSession = useStartSession();
+  const endSession = useEndSession();
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -65,9 +69,14 @@ const AttendancePage = () => {
   const resultsRef = useRef<ScanMatchResult[]>([]);
   const scanningRef = useRef(false);
 
+  const [sessionId, setSessionId] = useState<string | null>(null);
   const [markOpen, setMarkOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<string | undefined>(undefined);
+  const [markProgram, setMarkProgram] = useState<string | undefined>(undefined);
+  const [markSemester, setMarkSemester] = useState<string | undefined>(undefined);
+  const [markSubject, setMarkSubject] = useState<string | undefined>(undefined);
   const [marking, setMarking] = useState(false);
+  const [starting, setStarting] = useState(false);
 
   const [mode, setMode] = useState<"table" | "scan">("table");
   const [scanActive, setScanActive] = useState(false);
@@ -110,7 +119,8 @@ const AttendancePage = () => {
   const matched = cumulativeResults.filter((r) => r.status === "matched").length;
   const alreadyMarked = cumulativeResults.filter((r) => r.status === "already_marked").length;
   const unrecognized = cumulativeResults.filter((r) => r.status === "unrecognized").length;
-  const totalScanned = matched + alreadyMarked + unrecognized;
+  const notEnrolled = cumulativeResults.filter((r) => r.status === "not_enrolled").length;
+  const totalScanned = matched + alreadyMarked + unrecognized + notEnrolled;
 
   const drawBoxes = useCallback((boxes: FaceBoxData[], video: HTMLVideoElement, canvas: HTMLCanvasElement) => {
     const ctx = canvas.getContext("2d");
@@ -208,6 +218,21 @@ const AttendancePage = () => {
   }, [drawBoxes, scanBatch, selectedProgram, selectedSemester, selectedSubject]);
 
   const startScan = async () => {
+    if (!selectedProgram || !selectedSemester || !selectedSubject) return;
+    setStarting(true);
+    try {
+      const res = await startSession.mutateAsync({
+        program_id: selectedProgram,
+        semester_id: selectedSemester,
+        subject_id: selectedSubject,
+      });
+      setSessionId(res.data.id);
+    } catch (err) {
+      notifyError(getErrorMessage(err));
+      setStarting(false);
+      return;
+    }
+    setStarting(false);
     setMode("scan");
     setScanActive(true);
     setCumulativeResults([]);
@@ -247,18 +272,24 @@ const AttendancePage = () => {
     if (videoRef.current) videoRef.current.srcObject = null;
   }, []);
 
-  const stopScan = () => {
+  const endSessionScan = async () => {
+    if (sessionId) {
+      try {
+        await endSession.mutateAsync(sessionId);
+      } catch { /* ignore */ }
+    }
+    setSessionId(null);
     stopScanInternal();
     setMode("table");
   };
 
   const handleMarkAttendance = async () => {
-    if (!selectedUser || !selectedSubject) return;
+    if (!selectedUser || !markProgram || !markSemester || !markSubject) return;
     setMarking(true);
     try {
       await markAttendance.mutateAsync({
         user_id: selectedUser,
-        subject_id: selectedSubject,
+        subject_id: markSubject,
         time: new Date().toTimeString().slice(0, 8),
         date: today,
         status: "present",
@@ -266,11 +297,22 @@ const AttendancePage = () => {
       notifySuccess("Attendance marked successfully");
       setMarkOpen(false);
       setSelectedUser(undefined);
+      setMarkProgram(undefined);
+      setMarkSemester(undefined);
+      setMarkSubject(undefined);
     } catch (err) {
-      notifyError((err as { message?: string })?.message || "Failed to mark attendance");
+      notifyError(getErrorMessage(err));
     } finally {
       setMarking(false);
     }
+  };
+
+  const openMarkModal = () => {
+    setMarkProgram(selectedProgram);
+    setMarkSemester(selectedSemester);
+    setMarkSubject(selectedSubject);
+    setSelectedUser(undefined);
+    setMarkOpen(true);
   };
 
   const columns = [
@@ -327,8 +369,7 @@ const AttendancePage = () => {
 
   if (mode === "scan") {
     return (
-      <div className="flex flex-col h-full">
-        {/* Scan toolbar */}
+      <div className="flex flex-col h-[calc(100dvh-112px)]">
         <div className="flex items-center justify-between px-6 py-3 bg-white border-b border-gray-100 flex-shrink-0">
           <div className="flex items-center gap-4 text-sm">
             <span className="text-gray-500">
@@ -343,13 +384,15 @@ const AttendancePage = () => {
             <span className="text-red-500">
               Unrecognized: <strong>{unrecognized}</strong>
             </span>
+            <span className="text-gray-500">
+              Not Enrolled: <strong>{notEnrolled}</strong>
+            </span>
           </div>
-          <FormButton variant="delete" icon={<StopCircle size={16} />} onClick={stopScan}>
-            Stop Scan
+          <FormButton variant="delete" icon={<StopCircle size={16} />} onClick={endSessionScan}>
+            End Session
           </FormButton>
         </div>
 
-        {/* Scan content: video + results */}
         <div className="flex-1 flex gap-4 p-4 min-h-0">
           <div className="relative flex-1 bg-black rounded-2xl overflow-hidden flex items-center justify-center">
             <video
@@ -372,8 +415,7 @@ const AttendancePage = () => {
             )}
           </div>
 
-          {/* Results sidebar */}
-          <div className="w-72 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-y-auto flex-shrink-0 p-4">
+          <div className="w-72 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-y-auto flex-shrink-0 max-h-full p-4">
             <h3 className="text-sm font-semibold text-gray-800 mb-3">Results</h3>
             {totalScanned === 0 ? (
               <p className="text-sm text-gray-400">Waiting for faces...</p>
@@ -399,6 +441,9 @@ const AttendancePage = () => {
                     <span className="flex-1 truncate font-medium">
                       {r.user_name || "Unknown"}
                     </span>
+                    {r.status === "not_enrolled" && (
+                      <span className="text-[10px] text-gray-400 ml-auto whitespace-nowrap">not in this class</span>
+                    )}
                     {r.confidence && (
                       <span className="text-[11px] opacity-70">
                         {(r.confidence * 100).toFixed(0)}%
@@ -421,11 +466,11 @@ const AttendancePage = () => {
         subtitle={`Records for ${today}`}
         extra={
           <div className="flex gap-3">
-            <FormButton variant="primary" icon={<Plus size={16} />} onClick={() => setMarkOpen(true)}>
+            <FormButton variant="primary" icon={<Plus size={16} />} onClick={openMarkModal}>
               Mark Attendance
             </FormButton>
-            <FormButton variant="outline" icon={<ScanLine size={16} />} onClick={startScan} disabled={!selectedSubject}>
-              Start Scan
+            <FormButton variant="outline" icon={<ScanLine size={16} />} onClick={startScan} disabled={!selectedSubject || starting} loading={starting}>
+              {starting ? "Starting..." : "Start Scan"}
             </FormButton>
           </div>
         }
@@ -470,8 +515,40 @@ const AttendancePage = () => {
         </div>
       )}
 
-      <Modal open={markOpen} onClose={() => { setMarkOpen(false); setSelectedUser(undefined); }} title="Mark Attendance" width={460}>
-        <div className="space-y-5 py-2">
+      <Modal open={markOpen} onClose={() => { setMarkOpen(false); setSelectedUser(undefined); }} title="Mark Attendance" width={520}>
+        <div className="space-y-4 py-2">
+          <div className="space-y-3">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Program</label>
+              <Select
+                className="w-full"
+                placeholder="Program"
+                value={markProgram}
+                onChange={(val) => { setMarkProgram(val); setMarkSemester(undefined); setMarkSubject(undefined); }}
+                options={programOptions.map((p) => ({ label: p.name, value: p.id }))}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Semester</label>
+              <Select
+                className="w-full"
+                placeholder="Semester"
+                value={markSemester}
+                onChange={(val) => { setMarkSemester(val); setMarkSubject(undefined); }}
+                options={semesterOptions.map((s) => ({ label: s.name, value: s.id }))}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Subject</label>
+              <Select
+                className="w-full"
+                placeholder="Subject"
+                value={markSubject}
+                onChange={setMarkSubject}
+                options={subjectOptions.map((s) => ({ label: `${s.name} (${s.code})`, value: s.id }))}
+              />
+            </div>
+          </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">Select User</label>
             <Select
@@ -481,7 +558,7 @@ const AttendancePage = () => {
               onChange={setSelectedUser}
               size="large"
               options={users
-                .filter((u) => u.is_active)
+                .filter((u) => u.role === "student" && u.is_active)
                 .map((u) => ({
                   label: `${u.full_name || u.username} (${u.username})`,
                   value: u.id,
@@ -498,7 +575,7 @@ const AttendancePage = () => {
             icon={<UserCheck size={16} />}
             onClick={handleMarkAttendance}
             loading={marking}
-            disabled={!selectedUser || !selectedSubject}
+            disabled={!selectedUser || !markProgram || !markSemester || !markSubject}
           >
             Mark as Present
           </FormButton>
