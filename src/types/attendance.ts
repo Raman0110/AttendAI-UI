@@ -42,6 +42,8 @@ export interface AttendanceCreateRequest {
   date: string;
   status: string;
   confidence?: number;
+  program_id?: string;
+  semester_id?: string;
 }
 
 export interface AttendanceUpdateRequest {

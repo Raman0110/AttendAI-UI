@@ -293,6 +293,8 @@ const AttendancePage = () => {
         time: new Date().toTimeString().slice(0, 8),
         date: today,
         status: "present",
+        program_id: markProgram,
+        semester_id: markSemester,
       });
       notifySuccess("Attendance marked successfully");
       setMarkOpen(false);
