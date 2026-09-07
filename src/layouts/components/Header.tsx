@@ -68,11 +68,11 @@ export const Header: React.FC<HeaderProps> = ({ isCollapsed, setIsCollapsed }) =
   ];
 
   return (
-    <header className="h-16 shrink-0 bg-surface border-b border-border-main flex items-center justify-between px-4 lg:px-6 z-10 relative select-none shadow-sm">
-      <div className="flex items-center gap-4">
+    <header className="h-16 shrink-0 bg-surface border-b border-border-main flex items-center justify-between px-4 lg:px-6 z-10 relative select-none shadow-sm min-w-0">
+      <div className="flex items-center gap-2 sm:gap-4 min-w-0 shrink-0">
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="hidden lg:flex p-1.5 rounded-lg border border-brand-primary/20 bg-brand-primary/5 text-brand-primary hover:bg-brand-primary/10 hover:border-brand-primary/40 transition-all items-center justify-center cursor-pointer"
+          className="hidden lg:flex p-1.5 rounded-lg border border-brand-primary/20 bg-brand-primary/5 text-brand-primary hover:bg-brand-primary/10 hover:border-brand-primary/40 transition-all items-center justify-center cursor-pointer shrink-0"
           title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
         >
           <Menu size={16} />
@@ -80,7 +80,8 @@ export const Header: React.FC<HeaderProps> = ({ isCollapsed, setIsCollapsed }) =
 
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="lg:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors"
+          className="lg:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors shrink-0"
+          aria-label="Toggle sidebar"
         >
           <Menu size={20} />
         </button>

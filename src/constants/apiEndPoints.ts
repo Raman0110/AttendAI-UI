@@ -71,6 +71,13 @@ export const ENDPOINTS = {
     SUMMARY: "/dashboard/summary",
     TEACHER_SUMMARY: "/dashboard/teacher-summary",
     STUDENT_SUMMARY: "/dashboard/student-summary",
+    ADMIN_OVERVIEW: "/dashboard/admin-overview",
+    TRENDS: "/dashboard/trends",
+    SUBJECTS: "/dashboard/subjects",
+    STUDENT_RANKING: "/dashboard/students/ranking",
+    EXPORT: "/dashboard/export",
+    ML_TRAIN: "/dashboard/ml/train",
+    ML_AT_RISK: "/dashboard/ml/at-risk",
   },
   CLASS_SESSIONS: {
     BASE: "/class-sessions",

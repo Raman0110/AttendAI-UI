@@ -11,14 +11,18 @@ interface SidebarProps {
 }
 
 const SidebarItem: React.FC<{ item: NavItem; isCollapsed: boolean; depth?: number }> = ({ item, isCollapsed, depth = 0 }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
-
   const hasActiveChild = item.children?.some(child => child.to && location.pathname.startsWith(child.to));
-  const isCurrentlyOpen = isOpen || hasActiveChild;
+  const [isOpen, setIsOpen] = useState(hasActiveChild || false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const isCurrentlyOpen = isOpen;
 
   useEffect(() => { setIsOpen(false); }, [isCollapsed]);
+
+  useEffect(() => {
+    if (hasActiveChild) setIsOpen(true);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!isOpen) return;
