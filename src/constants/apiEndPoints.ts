@@ -87,4 +87,16 @@ export const ENDPOINTS = {
     BASE: "/subjects",
     BY_ID: (id: string) => `/subjects/${id}`,
   },
+  EMAIL_SETTINGS: {
+    BASE: "/email-settings",
+    TEST: "/email-settings/test",
+  },
+  EMAIL_TEMPLATES: {
+    BASE: "/email-templates",
+    BY_ID: (id: string) => `/email-templates/${id}`,
+    SEND: "/email-templates/send",
+  },
+  NOTICES: {
+    SEND: "/notices/send",
+  },
 } as const;

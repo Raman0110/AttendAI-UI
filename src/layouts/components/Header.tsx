@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Dropdown, Avatar } from 'antd';
-import { LogOut, User, Bell, Menu } from 'lucide-react';
+import { LogOut, User, Bell, Menu, KeyRound } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
@@ -58,6 +58,12 @@ export const Header: React.FC<HeaderProps> = ({ isCollapsed, setIsCollapsed }) =
       disabled: true,
     },
     { type: 'divider', style: { margin: '4px 0' } },
+    {
+      key: 'change-password',
+      label: 'Change Password',
+      icon: <KeyRound size={14} />,
+      onClick: () => navigate(ROUTES.CHANGE_PASSWORD),
+    },
     {
       key: 'logout',
       label: 'Sign Out',

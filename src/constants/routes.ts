@@ -4,6 +4,7 @@ export const ROUTES = {
   DASHBOARD: "/dashboard",
   ATTENDANCE: "/attendance",
   FACE_ENCODING: "/face-encoding",
+  CHANGE_PASSWORD: "/change-password",
   ADMIN: {
     USERS: "/admin/users",
     USER_DETAIL: (id: string) => `/admin/users/${id}`,
@@ -15,5 +16,6 @@ export const ROUTES = {
     MODULE_PERMISSIONS: "/admin/module-permissions",
     ROLE_MODULE_PERMISSIONS: "/admin/role-module-permissions",
     SUBJECTS: "/admin/subjects",
+    EMAIL_TEMPLATES: "/admin/email-templates",
   },
 } as const;

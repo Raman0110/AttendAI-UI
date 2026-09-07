@@ -77,6 +77,7 @@ const AttendancePage = () => {
   const [markSubject, setMarkSubject] = useState<string | undefined>(undefined);
   const [marking, setMarking] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [markStatus, setMarkStatus] = useState<"present" | "absent" | "late">("present");
 
   const [mode, setMode] = useState<"table" | "scan">("table");
   const [scanActive, setScanActive] = useState(false);
@@ -292,11 +293,11 @@ const AttendancePage = () => {
         subject_id: markSubject,
         time: new Date().toTimeString().slice(0, 8),
         date: today,
-        status: "present",
+        status: markStatus,
         program_id: markProgram,
         semester_id: markSemester,
       });
-      notifySuccess("Attendance marked successfully");
+      notifySuccess(`Attendance marked as ${markStatus.toUpperCase()}`);
       setMarkOpen(false);
       setSelectedUser(undefined);
       setMarkProgram(undefined);
@@ -314,6 +315,7 @@ const AttendancePage = () => {
     setMarkSemester(selectedSemester);
     setMarkSubject(selectedSubject);
     setSelectedUser(undefined);
+    setMarkStatus("present");
     setMarkOpen(true);
   };
 
@@ -517,7 +519,7 @@ const AttendancePage = () => {
         </div>
       )}
 
-      <Modal open={markOpen} onClose={() => { setMarkOpen(false); setSelectedUser(undefined); }} title="Mark Attendance" width={520}>
+      <Modal open={markOpen} onClose={() => { setMarkOpen(false); setSelectedUser(undefined); setMarkStatus("present"); }} title="Mark Attendance" width={520}>
         <div className="space-y-4 py-2">
           <div className="space-y-3">
             <div>
@@ -567,19 +569,32 @@ const AttendancePage = () => {
                 }))}
             />
           </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">Status</label>
+            <Select
+              className="w-full"
+              value={markStatus}
+              onChange={(val) => setMarkStatus(val)}
+              options={[
+                { label: <span className="text-emerald-600">Present</span>, value: "present" },
+                { label: <span className="text-amber-600">Late</span>, value: "late" },
+                { label: <span className="text-red-500">Absent</span>, value: "absent" },
+              ]}
+            />
+          </div>
           <div className="flex items-center gap-2 text-sm text-gray-400 bg-gray-50 rounded-xl px-4 py-3">
             <Calendar size={14} className="text-gray-300" />
             <span>{today}</span>
           </div>
           <FormButton
-            variant="primary"
+            variant={markStatus === "absent" ? "delete" : "primary"}
             block
             icon={<UserCheck size={16} />}
             onClick={handleMarkAttendance}
             loading={marking}
             disabled={!selectedUser || !markProgram || !markSemester || !markSubject}
           >
-            Mark as Present
+            Mark as {markStatus.charAt(0).toUpperCase() + markStatus.slice(1)}
           </FormButton>
         </div>
       </Modal>
