@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { loginSchema } from "@/schemas/auth";
 import { useAuthStore } from "@/stores/authStore";
 import { ROUTES } from "@/constants/routes";
-import { Eye, EyeOff, Loader2, ScanFace, ArrowRight, Lock, User, LogIn } from "lucide-react";
+import { Eye, EyeOff, Lock, LogIn, ScanFace, ShieldCheck, User } from "lucide-react";
 import type { LoginRequest } from "@/types/auth";
 
 const LoginPage = () => {
@@ -38,96 +38,153 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-indigo-50/30 to-slate-100 p-4">
-      {/* Background decorative elements */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-80 h-80 rounded-full bg-indigo-100/40 blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 rounded-full bg-purple-100/40 blur-3xl" />
-      </div>
+    <main className="min-h-screen bg-[#f6f7f4] text-slate-950">
+      <div className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
+        <section className="relative hidden overflow-hidden bg-slate-950 px-10 py-10 text-white lg:flex lg:flex-col">
+          <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.055)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.055)_1px,transparent_1px)] bg-[size:44px_44px]" />
+          <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-teal-500/18 to-transparent" />
 
-      <div className="w-full max-w-md">
-        {/* Card */}
-        <div className="bg-white rounded-3xl shadow-[0_8px_40px_-12px_rgba(0,0,0,0.12)] border border-gray-100/80 p-10 relative">
-          {/* Logo & Title */}
-          <div className="text-center mb-10 pt-2">
-            <div className="w-20 h-20 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 ring-4 ring-indigo-50">
-              <ScanFace size={36} className="text-white" />
+          <div className="relative flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-white/10">
+              <ScanFace size={21} />
             </div>
-            <h1 className="text-3xl font-bold text-gray-900 tracking-tight">AttendAI</h1>
-            <p className="text-sm text-gray-400 mt-2">Sign in to your account</p>
+            <div>
+              <p className="text-sm font-semibold">AttendAI</p>
+              <p className="text-xs text-slate-400">Attendance operations</p>
+            </div>
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Username</label>
-              <div className="relative group">
-                <input
-                  {...register("username")}
-                  className="w-full px-4 py-3 pl-11 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all bg-gray-50/80 group-focus-within:bg-white"
-                  placeholder="Enter your username"
+          <div className="relative my-auto max-w-xl">
+            <h1 className="max-w-lg text-5xl font-semibold leading-[1.05] tracking-normal">
+              Start the day with a cleaner attendance desk.
+            </h1>
+            <p className="mt-5 max-w-md text-base leading-7 text-slate-300">
+              Sign in to manage classes, face enrollment, notices, and daily attendance without digging through admin clutter.
+            </p>
+
+            <div className="mt-12 grid max-w-lg grid-cols-3 gap-3">
+              {[
+                ["Live", "class status"],
+                ["SMTP", "notice delivery"],
+              ].map(([value, label]) => (
+                <div key={label} className="border-l border-white/15 pl-4">
+                  <p className="text-2xl font-semibold text-white">{value}</p>
+                  <p className="mt-1 text-xs uppercase tracking-[0.18em] text-slate-500">{label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="relative h-36 overflow-hidden rounded-lg border border-white/10 bg-white/[0.04]">
+            <div className="grid h-full grid-cols-6 gap-px bg-white/10">
+              {Array.from({ length: 18 }).map((_, index) => (
+                <div
+                  key={index}
+                  className={`bg-slate-950/90 ${index % 5 === 0 ? "bg-teal-400/20" : ""} ${index % 7 === 0 ? "bg-amber-300/15" : ""}`}
                 />
-                <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-indigo-500 transition-colors" />
+              ))}
+            </div>
+            <div className="absolute left-6 top-6">
+              <p className="text-xs uppercase tracking-[0.22em] text-slate-500">Today</p>
+              <p className="mt-2 text-3xl font-semibold">342 checked in</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="flex min-h-screen items-center justify-center px-5 py-10 sm:px-8">
+          <div className="w-full max-w-[410px]">
+            <div className="mb-10 flex items-center gap-3 lg:hidden">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-950 text-white">
+                <ScanFace size={20} />
               </div>
-              {errors.username && <p className="text-xs text-red-500 mt-1.5 ml-1">{errors.username.message}</p>}
+              <div>
+                <p className="text-sm font-semibold">AttendAI</p>
+                <p className="text-xs text-slate-500">Attendance operations</p>
+              </div>
             </div>
 
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Password</label>
-              <div className="relative group">
-                <input
-                  {...register("password")}
-                  type={showPassword ? "text" : "password"}
-                  className="w-full px-4 py-3 pl-11 pr-11 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all bg-gray-50/50 group-focus:bg-white"
-                  placeholder="Enter your password"
-                />
-                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-indigo-500 transition-colors" />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-500 transition-colors"
-                >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-              {errors.password && <p className="text-xs text-red-500 mt-1.5 ml-1">{errors.password.message}</p>}
+            <div className="mb-8">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Welcome back</p>
+              <h2 className="text-3xl font-semibold tracking-normal text-slate-950">Sign in</h2>
+              <p className="mt-2 text-sm text-slate-500">Use your staff or student credentials to continue.</p>
             </div>
 
-            {error ? (
-              <div className="p-3.5 bg-red-50 border border-red-100 rounded-xl">
-                <p className="text-sm text-red-600 flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-red-500 flex-shrink-0" />
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+              <div>
+                <label htmlFor="username" className="mb-2 block text-sm font-medium text-slate-700">
+                  Username
+                </label>
+                <div className="relative">
+                  <User size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id="username"
+                    {...register("username")}
+                    className="h-12 w-full rounded-lg border border-slate-200 bg-white px-4 pl-11 text-sm text-slate-950 shadow-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-200"
+                    placeholder="e.g. admin"
+                    autoComplete="username"
+                  />
+                </div>
+                {errors.username && <p className="mt-1.5 text-xs text-red-600">{errors.username.message}</p>}
+              </div>
+
+              <div>
+                <label htmlFor="password" className="mb-2 block text-sm font-medium text-slate-700">
+                  Password
+                </label>
+                <div className="relative">
+                  <Lock size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id="password"
+                    {...register("password")}
+                    type={showPassword ? "text" : "password"}
+                    className="h-12 w-full rounded-lg border border-slate-200 bg-white px-4 pl-11 pr-11 text-sm text-slate-950 shadow-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-200"
+                    placeholder="Enter password"
+                    autoComplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </div>
+                {errors.password && <p className="mt-1.5 text-xs text-red-600">{errors.password.message}</p>}
+              </div>
+
+              {error ? (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700">
                   {error}
-                </p>
-              </div>
-            ) : (
-              <div className="h-0" />
-            )}
+                </div>
+              ) : null}
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="login-btn w-full"
-            >
-              {loading ? (
-                <>
-                  <span className="inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                  Signing in...
-                </>
-              ) : (
-                <>
-                  <LogIn size={18} />
-                  Sign in
-                </>
-              )}
-            </button>
-          </form>
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-slate-300 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? (
+                  <>
+                    <span className="h-4 w-4 rounded-full border-2 border-white/80 border-t-transparent animate-spin" />
+                    Signing in
+                  </>
+                ) : (
+                  <>
+                    <LogIn size={17} />
+                    Sign in
+                  </>
+                )}
+              </button>
+            </form>
 
-          <p className="text-center text-xs text-gray-300 mt-8">
-            &copy; {new Date().getFullYear()} AttendAI. All rights reserved.
-          </p>
-        </div>
+            <p className="mt-12 text-xs text-slate-400">
+              © {new Date().getFullYear()} AttendAI
+            </p>
+          </div>
+        </section>
       </div>
-    </div>
+    </main>
   );
 };
 
