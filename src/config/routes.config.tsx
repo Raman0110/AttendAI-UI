@@ -21,6 +21,9 @@ const PermissionsPage = lazy(() => import('@/components/pages/Admin/Permissions/
 const EmailSettingsPage = lazy(() => import('@/components/pages/Admin/EmailSettings/EmailSettingsPage'));
 const EmailTemplatesPage = lazy(() => import('@/components/pages/Admin/EmailTemplates/EmailTemplatesPage'));
 const NoticePage = lazy(() => import('@/components/pages/Notice/NoticePage'));
+const StudentAttendanceHistoryPage = lazy(() => import('@/components/pages/Attendance/StudentAttendanceHistoryPage'));
+const StudentLeavePage = lazy(() => import('@/components/pages/Leave/StudentLeavePage'));
+const TeacherLeavePage = lazy(() => import('@/components/pages/Leave/TeacherLeavePage'));
 const ChangePasswordPage = lazy(() => import('@/components/pages/Account/ChangePasswordPage'));
 
 export const publicRoutes: RouteDefinition[] = [
@@ -50,7 +53,22 @@ export const protectedRoutes: RouteDefinition[] = [
   {
     path: 'attendance-history',
     element: AttendanceHistoryPage,
-    meta: { label: 'Attendance History', icon: <History size={18} />, roles: ['teacher', 'admin'] },
+    meta: { label: 'Attendance History', icon: <History size={18} />, roles: ['teacher', 'supervisor', 'coordinator'] },
+  },
+  {
+    path: 'my-attendance',
+    element: StudentAttendanceHistoryPage,
+    meta: { label: 'Attendance History', icon: <History size={18} />, roles: ['student'] },
+  },
+  {
+    path: 'my-leaves',
+    element: StudentLeavePage,
+    meta: { label: 'My Leaves', icon: <FileText size={18} />, roles: ['student'] },
+  },
+  {
+    path: 'leave-requests',
+    element: TeacherLeavePage,
+    meta: { label: 'Leave Requests', icon: <FileText size={18} />, roles: ['teacher'] },
   },
   {
     path: 'face-encoding',
@@ -98,12 +116,12 @@ export const protectedRoutes: RouteDefinition[] = [
       {
         path: 'admin/modules',
         element: ModulesPage,
-        meta: { label: 'Modules', icon: <Puzzle size={18} />, roles: ['admin'] },
+        meta: { label: 'Modules', icon: <Puzzle size={18} />, roles: ['admin'], hideInMenu: true },
       },
       {
         path: 'admin/permissions',
         element: PermissionsPage,
-        meta: { label: 'Permissions', icon: <Key size={18} />, roles: ['admin'] },
+        meta: { label: 'Permissions', icon: <Key size={18} />, roles: ['admin'], hideInMenu: true },
       },
       {
         path: 'admin/email-settings',

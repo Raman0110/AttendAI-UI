@@ -74,3 +74,8 @@ export const getAttendanceSummaryApi = async (
   });
   return data;
 };
+
+export const getMyAttendanceApi = async (params?: { start_date?: string; end_date?: string; subject_id?: string; status?: string; skip?: number; limit?: number }): Promise<ApiResponse<AttendanceRecord[]>> => {
+  const { data } = await axios.get<ApiResponse<AttendanceRecord[]>>(ENDPOINTS.ATTENDANCE.MY, { params });
+  return data;
+};

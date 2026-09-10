@@ -13,8 +13,8 @@ export const usersKeys = {
   byId: (id: string) => ["users", id] as const,
 };
 
-export function useUsers() {
-  return useQuery({ queryKey: usersKeys.all, queryFn: () => getUsersApi() });
+export function useUsers(params?: { search?: string; skip?: number; limit?: number }) {
+  return useQuery({ queryKey: [...usersKeys.all, params], queryFn: () => getUsersApi(params) });
 }
 
 export function useUserById(id: string) {

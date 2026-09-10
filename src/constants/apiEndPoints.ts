@@ -19,6 +19,7 @@ export const ENDPOINTS = {
     BASE: "/attendance",
     BY_ID: (id: string) => `/attendance/${id}`,
     BY_USER: (id: string) => `/attendance/user/${id}`,
+    MY: "/attendance/my",
     BY_DATE: "/attendance/date",
     BY_RANGE: "/attendance/range",
     MARK: "/attendance/mark",
@@ -98,5 +99,11 @@ export const ENDPOINTS = {
   },
   NOTICES: {
     SEND: "/notices/send",
+  },
+  LEAVE: {
+    BASE: "/leave",
+    MY: "/leave/my",
+    PENDING: "/leave/pending",
+    REVIEW: (id: string) => `/leave/${id}/review`,
   },
 } as const;

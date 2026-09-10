@@ -5,9 +5,9 @@ import type { Program, ProgramCreateRequest, ProgramUpdateRequest } from "@/type
 
 const axios = getAxiosInstance();
 
-export const getProgramsApi = async (skip = 0, limit = 100): Promise<ApiResponse<Program[]>> => {
+export const getProgramsApi = async (params?: { search?: string; skip?: number; limit?: number }): Promise<ApiResponse<Program[]>> => {
   const { data } = await axios.get<ApiResponse<Program[]>>(ENDPOINTS.PROGRAMS.BASE, {
-    params: { skip, limit },
+    params: { skip: 0, limit: 10, ...params },
   });
   return data;
 };

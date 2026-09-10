@@ -22,7 +22,12 @@ import type { Program, ProgramCreateRequest, ProgramUpdateRequest } from "@/type
 import { programSchema } from "@/schemas/program";
 
 const ProgramsPage = () => {
-  const { data: programsRes, isLoading } = usePrograms();
+  const [search, setSearch] = useState("");
+  const [debounced, setDebounced] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  useEffect(() => { const t = setTimeout(() => { setDebounced(search); setPage(1); }, 300); return () => clearTimeout(t); }, [search]);
+  const { data: programsRes, isLoading } = usePrograms({ search: debounced || undefined, skip: (page - 1) * pageSize, limit: pageSize });
   const createProgram = useCreateProgram();
   const updateProgram = useUpdateProgram();
   const deleteProgram = useDeleteProgram();
@@ -141,11 +146,20 @@ const ProgramsPage = () => {
       <PageHeader title="Programs" subtitle="Manage academic programs" extra={
         <FormButton onClick={openCreateModal}><Plus size={16} />Add Program</FormButton>
       } />
-      {!isLoading && programs.length === 0 ? (
+      <div className="mb-4">
+        <Input.Search placeholder="Search by name or code" allowClear value={search} onChange={(e) => setSearch(e.target.value)} style={{ maxWidth: 320 }} />
+      </div>
+      {!isLoading && programs.length === 0 && !debounced ? (
         <EmptyState title="No programs" />
       ) : (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <Table columns={columns} data={programs} loading={isLoading} rowKey="id" />
+          <Table
+            columns={columns}
+            data={programs}
+            loading={isLoading}
+            rowKey="id"
+            pagination={{ current: page, pageSize, total: programs.length < pageSize && page === 1 ? programs.length : page * pageSize + 1, showSizeChanger: true, pageSizeOptions: ["10", "20", "50", "100"], showTotal: (t: number) => `Total ${t} programs`, onChange: (p: number, ps: number) => { setPage(p); setPageSize(ps); } }}
+          />
         </div>
       )}
       <Modal open={modalOpen} onClose={closeModal} title={editingProgram ? "Edit Program" : "Add Program"} width={520}>

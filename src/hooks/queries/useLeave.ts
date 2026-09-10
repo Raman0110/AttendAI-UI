@@ -1,0 +1,22 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { createLeaveApi, getMyLeavesApi, getPendingLeavesApi, reviewLeaveApi } from "@/api/leave";
+
+export const leaveKeys = {
+  my: ["leave", "my"] as const,
+  pending: ["leave", "pending"] as const,
+};
+
+export function useMyLeave() {
+  return useQuery({ queryKey: leaveKeys.my, queryFn: getMyLeavesApi });
+}
+export function usePendingLeaves() {
+  return useQuery({ queryKey: leaveKeys.pending, queryFn: getPendingLeavesApi });
+}
+export function useCreateLeave() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: createLeaveApi, onSuccess: () => qc.invalidateQueries({ queryKey: leaveKeys.my }) });
+}
+export function useReviewLeave() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: ({ id, status, remarks }: { id: string; status: "approved" | "rejected"; remarks?: string }) => reviewLeaveApi(id, status, remarks), onSuccess: () => qc.invalidateQueries({ queryKey: leaveKeys.pending }) });
+}

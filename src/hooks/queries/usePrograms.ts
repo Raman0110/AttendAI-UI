@@ -12,8 +12,8 @@ export const programsKeys = {
   active: ["programs", "active"] as const,
 };
 
-export function usePrograms() {
-  return useQuery({ queryKey: programsKeys.all, queryFn: () => getProgramsApi() });
+export function usePrograms(params?: { search?: string; skip?: number; limit?: number }) {
+  return useQuery({ queryKey: [...programsKeys.all, params], queryFn: () => getProgramsApi(params) });
 }
 
 export function useActivePrograms() {

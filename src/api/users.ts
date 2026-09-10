@@ -5,9 +5,9 @@ import type { User, UserUpdateRequest, UserRole } from "@/types/user";
 
 const axios = getAxiosInstance();
 
-export const getUsersApi = async (skip = 0, limit = 100): Promise<ApiResponse<User[]>> => {
+export const getUsersApi = async (params?: { search?: string; skip?: number; limit?: number }): Promise<ApiResponse<User[]>> => {
   const { data } = await axios.get<ApiResponse<User[]>>(ENDPOINTS.USERS.BASE, {
-    params: { skip, limit },
+    params: { skip: 0, limit: 10, ...params },
   });
   return data;
 };

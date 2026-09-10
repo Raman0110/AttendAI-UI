@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { useUsers, useUpdateUser, useDeleteUser } from "@/hooks/queries/useUsers";
 import { useRoles } from "@/hooks/queries/useRoles";
 import { usePrograms } from "@/hooks/queries/usePrograms";
@@ -36,7 +36,13 @@ const FormGrid = ({ children }: { children: ReactNode }) => (
 );
 
 const UsersPage = () => {
-  const { data: usersRes, isLoading } = useUsers();
+  const [search, setSearch] = useState("");
+  const [debounced, setDebounced] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  // debounce search 300ms
+  useEffect(() => { const t = setTimeout(() => { setDebounced(search); setPage(1); }, 300); return () => clearTimeout(t); }, [search]);
+  const { data: usersRes, isLoading } = useUsers({ search: debounced || undefined, skip: (page - 1) * pageSize, limit: pageSize });
   const users = usersRes?.data ?? [];
   const { data: rolesRes } = useRoles();
   const roles = rolesRes?.data ?? [];
@@ -201,11 +207,20 @@ const UsersPage = () => {
       <PageHeader title="Users" subtitle="Manage system users" extra={
         <FormButton onClick={openAddModal}><Plus size={16} />Add User</FormButton>
       } />
-      {!isLoading && users.length === 0 ? (
+      <div className="mb-4">
+        <Input.Search placeholder="Search by username, email or name" allowClear value={search} onChange={(e) => setSearch(e.target.value)} style={{ maxWidth: 360 }} />
+      </div>
+      {!isLoading && users.length === 0 && !debounced ? (
         <EmptyState title="No users" />
       ) : (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <Table columns={columns} data={users} loading={isLoading} rowKey="id" />
+          <Table
+            columns={columns}
+            data={users}
+            loading={isLoading}
+            rowKey="id"
+            pagination={{ current: page, pageSize, total: users.length < pageSize && page === 1 ? users.length : page * pageSize + 1, showSizeChanger: true, pageSizeOptions: ["10", "20", "50", "100"], showTotal: (t: number) => `Total ${t} users`, onChange: (p: number, ps: number) => { setPage(p); setPageSize(ps); } }}
+          />
         </div>
       )}
 

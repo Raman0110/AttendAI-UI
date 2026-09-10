@@ -5,8 +5,8 @@ import type { Role, RoleCreateRequest, RoleUpdateRequest } from "@/types/role";
 
 const axios = getAxiosInstance();
 
-export const getRolesApi = async (): Promise<ApiResponse<Role[]>> => {
-  const { data } = await axios.get<ApiResponse<Role[]>>(ENDPOINTS.ROLES.BASE);
+export const getRolesApi = async (params?: { search?: string; skip?: number; limit?: number }): Promise<ApiResponse<Role[]>> => {
+  const { data } = await axios.get<ApiResponse<Role[]>>(ENDPOINTS.ROLES.BASE, { params });
   return data;
 };
 

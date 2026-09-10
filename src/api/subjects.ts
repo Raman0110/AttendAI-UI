@@ -5,8 +5,8 @@ import type { Subject, SubjectCreateRequest, SubjectUpdateRequest } from "@/type
 
 const axios = getAxiosInstance();
 
-export const getSubjectsApi = async (): Promise<ApiResponse<Subject[]>> => {
-  const { data } = await axios.get<ApiResponse<Subject[]>>(ENDPOINTS.SUBJECTS.BASE);
+export const getSubjectsApi = async (params?: { search?: string; skip?: number; limit?: number }): Promise<ApiResponse<Subject[]>> => {
+  const { data } = await axios.get<ApiResponse<Subject[]>>(ENDPOINTS.SUBJECTS.BASE, { params: { skip: 0, limit: 10, ...params } });
   return data;
 };
 

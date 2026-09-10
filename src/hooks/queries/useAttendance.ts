@@ -12,6 +12,7 @@ import {
   updateAttendanceApi,
   deleteAttendanceApi,
   getAttendanceSummaryApi,
+  getMyAttendanceApi,
 } from "@/api/attendance";
 import type { ScanBatchImagesRequest, ScanBatchRequest } from "@/types/attendance";
 
@@ -102,5 +103,12 @@ export function useAttendanceSummary(programId?: string, semesterId?: string, su
     queryKey: ["attendance", "summary", programId, semesterId, subjectId, startDate, endDate],
     queryFn: () => getAttendanceSummaryApi(programId!, semesterId!, subjectId!, startDate!, endDate!),
     enabled: !!programId && !!semesterId && !!subjectId && !!startDate && !!endDate,
+  });
+}
+
+export function useMyAttendance(params?: { start_date?: string; end_date?: string; subject_id?: string; status?: string; skip?: number; limit?: number }) {
+  return useQuery({
+    queryKey: ["attendance", "my", params],
+    queryFn: () => getMyAttendanceApi(params),
   });
 }

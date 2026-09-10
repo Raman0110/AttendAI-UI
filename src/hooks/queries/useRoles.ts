@@ -12,8 +12,8 @@ export const rolesKeys = {
   byId: (id: string) => ["roles", id] as const,
 };
 
-export function useRoles() {
-  return useQuery({ queryKey: rolesKeys.all, queryFn: getRolesApi });
+export function useRoles(params?: { search?: string; skip?: number; limit?: number }) {
+  return useQuery({ queryKey: [...rolesKeys.all, params], queryFn: () => getRolesApi(params) });
 }
 
 export function useRoleById(id: string) {

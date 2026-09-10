@@ -4,13 +4,23 @@ import { ChevronLeft, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown } from "luci
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Column<T> = { key: string; title?: string; dataIndex?: string; sortable?: boolean; render?: (value: any, record: T, index: number) => React.ReactNode };
 
+interface PaginationProps {
+  current?: number;
+  pageSize?: number;
+  total?: number;
+  showSizeChanger?: boolean;
+  pageSizeOptions?: string[];
+  showTotal?: (total: number) => string;
+  onChange?: (page: number, pageSize: number) => void;
+}
+
 interface TableProps<T> {
   columns: Column<T>[];
   data: T[];
   loading?: boolean;
   rowKey?: string;
   pageSize?: number;
-  pagination?: unknown;
+  pagination?: PaginationProps | false;
 }
 
 const Table = <T extends object>({
@@ -18,14 +28,36 @@ const Table = <T extends object>({
   data,
   loading = false,
   rowKey = "id",
-  pageSize = 10,
+  pageSize: defaultPageSize = 10,
   pagination,
 }: TableProps<T>) => {
-  const [page, setPage] = useState(1);
+  const [internalPage, setInternalPage] = useState(1);
+  const [internalPageSize, setInternalPageSize] = useState(defaultPageSize);
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
+  const isControlled = pagination && typeof pagination === "object" && ("current" in pagination || "pageSize" in pagination);
+  const currentPage = isControlled ? (pagination as PaginationProps).current ?? internalPage : internalPage;
+  const currentPageSize = isControlled ? (pagination as PaginationProps).pageSize ?? internalPageSize : internalPageSize;
+  const paginationTotal = isControlled ? (pagination as PaginationProps).total : undefined;
+  const showSizeChanger = isControlled ? (pagination as PaginationProps).showSizeChanger : false;
+  const pageSizeOptions = isControlled ? (pagination as PaginationProps).pageSizeOptions ?? ["10", "20", "50", "100"] : ["10", "20", "50", "100"];
+  const paginationOnChange = isControlled ? (pagination as PaginationProps).onChange : undefined;
+  const showTotal = isControlled ? (pagination as PaginationProps).showTotal : undefined;
+
   const hidePagination = pagination === false;
+
+  const handlePageChange = (p: number) => {
+    if (isControlled && paginationOnChange) paginationOnChange(p, currentPageSize);
+    else setInternalPage(p);
+  };
+  const handlePageSizeChange = (ps: number) => {
+    if (isControlled && paginationOnChange) paginationOnChange(1, ps);
+    else {
+      setInternalPageSize(ps);
+      setInternalPage(1);
+    }
+  };
 
   const sortedData = useMemo(() => {
     if (!sortKey) return data;
@@ -41,13 +73,16 @@ const Table = <T extends object>({
     });
   }, [data, sortKey, sortDir]);
 
-  const totalPages = Math.max(1, Math.ceil(sortedData.length / pageSize));
-  const paginatedData = useMemo(
-    () => sortedData.slice((page - 1) * pageSize, page * pageSize),
-    [sortedData, page, pageSize]
-  );
+  const effectiveTotal = paginationTotal ?? sortedData.length;
+  const totalPages = Math.max(1, Math.ceil(effectiveTotal / currentPageSize));
+  const paginatedData = useMemo(() => {
+    if (isControlled && paginationTotal !== undefined) return sortedData; // server paginated, data already sliced
+    return sortedData.slice((currentPage - 1) * currentPageSize, currentPage * currentPageSize);
+  }, [sortedData, currentPage, currentPageSize, isControlled, paginationTotal]);
 
-  useEffect(() => { setPage(1); }, [data.length]);
+  useEffect(() => {
+    if (!isControlled) setInternalPage(1);
+  }, [data.length, isControlled]);
 
   const toggleSort = (key: string) => {
     if (sortKey === key) {
@@ -118,41 +153,61 @@ const Table = <T extends object>({
           </tbody>
         </table>
       </div>
-      {!hidePagination && totalPages > 1 && (
-        <div className="flex items-center justify-between px-5 py-3 border-t border-gray-100">
+      {!hidePagination && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 border-t border-gray-100">
           <span className="text-xs text-gray-400">
-            Page {page} of {totalPages}
+            {showTotal ? showTotal(effectiveTotal) : `Page ${currentPage} of ${totalPages} • Total ${effectiveTotal}`}
           </span>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronLeft size={14} />
-              Previous
-            </button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-              <button
-                key={p}
-                onClick={() => setPage(p)}
-                className={`w-7 h-7 rounded-lg text-xs font-medium transition-colors ${
-                  p === page
-                    ? "bg-indigo-50 text-indigo-600"
-                    : "text-gray-500 hover:bg-gray-100"
-                }`}
+          <div className="flex items-center gap-2 ml-auto">
+            {showSizeChanger && (
+              <select
+                value={currentPageSize}
+                onChange={(e) => handlePageSizeChange(Number(e.target.value))}
+                className="px-2 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 bg-white hover:border-gray-300 focus:outline-none focus:border-indigo-400"
               >
-                {p}
+                {pageSizeOptions.map((opt) => (
+                  <option key={opt} value={Number(opt)}>
+                    {opt} / page
+                  </option>
+                ))}
+              </select>
+            )}
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
+                disabled={currentPage <= 1}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              >
+                <ChevronLeft size={14} />
+                Previous
               </button>
-            ))}
-            <button
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-            >
-              Next
-              <ChevronRight size={14} />
-            </button>
+              {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
+                let p: number;
+                if (totalPages <= 5) p = i + 1;
+                else if (currentPage <= 3) p = i + 1;
+                else if (currentPage >= totalPages - 2) p = totalPages - 4 + i;
+                else p = currentPage - 2 + i;
+                return (
+                  <button
+                    key={p}
+                    onClick={() => handlePageChange(p)}
+                    className={`w-7 h-7 rounded-lg text-xs font-medium transition-colors ${
+                      p === currentPage ? "bg-indigo-50 text-indigo-600" : "text-gray-500 hover:bg-gray-100"
+                    }`}
+                  >
+                    {p}
+                  </button>
+                );
+              })}
+              <button
+                onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
+                disabled={currentPage >= totalPages}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              >
+                Next
+                <ChevronRight size={14} />
+              </button>
+            </div>
           </div>
         </div>
       )}

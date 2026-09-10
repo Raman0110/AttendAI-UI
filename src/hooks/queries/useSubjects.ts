@@ -11,10 +11,10 @@ export const subjectKeys = {
   all: ["subjects"] as const,
 };
 
-export function useSubjects() {
+export function useSubjects(params?: { search?: string; skip?: number; limit?: number }) {
   return useQuery({
-    queryKey: subjectKeys.all,
-    queryFn: () => getSubjectsApi(),
+    queryKey: [...subjectKeys.all, params],
+    queryFn: () => getSubjectsApi(params),
   });
 }
 

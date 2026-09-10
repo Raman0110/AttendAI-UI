@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSubjects, useCreateSubject, useUpdateSubject, useDeleteSubject } from "@/hooks/queries/useSubjects";
 import PageHeader from "@/components/atoms/common/PageHeader";
 import Table from "@/components/organism/Table";
@@ -16,7 +16,12 @@ import { Plus, Edit2, Trash2 } from "lucide-react";
 import type { Subject } from "@/types/attendance";
 
 const SubjectsPage = () => {
-  const { data: subjectsRes, isLoading } = useSubjects();
+  const [search, setSearch] = useState("");
+  const [debounced, setDebounced] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  useEffect(() => { const t = setTimeout(() => { setDebounced(search); setPage(1); }, 300); return () => clearTimeout(t); }, [search]);
+  const { data: subjectsRes, isLoading } = useSubjects({ search: debounced || undefined, skip: (page - 1) * pageSize, limit: pageSize });
   const createSubject = useCreateSubject();
   const updateSubject = useUpdateSubject();
   const deleteSubject = useDeleteSubject();
@@ -97,11 +102,20 @@ const SubjectsPage = () => {
       <PageHeader title="Subjects" subtitle="Manage subjects" extra={
         <FormButton onClick={openCreateModal}><Plus size={16} />Add Subject</FormButton>
       } />
-      {!isLoading && subjects.length === 0 ? (
+      <div className="mb-4">
+        <Input.Search placeholder="Search by name or code" allowClear value={search} onChange={(e) => setSearch(e.target.value)} style={{ maxWidth: 320 }} />
+      </div>
+      {!isLoading && subjects.length === 0 && !debounced ? (
         <EmptyState title="No subjects" />
       ) : (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <Table columns={columns} data={subjects} loading={isLoading} rowKey="id" />
+          <Table
+            columns={columns}
+            data={subjects}
+            loading={isLoading}
+            rowKey="id"
+            pagination={{ current: page, pageSize, total: subjects.length < pageSize && page === 1 ? subjects.length : page * pageSize + 1, showSizeChanger: true, pageSizeOptions: ["10", "20", "50", "100"], showTotal: (t: number) => `Total ${t} subjects`, onChange: (p: number, ps: number) => { setPage(p); setPageSize(ps); } }}
+          />
         </div>
       )}
       <Modal open={modalOpen} onClose={closeModal} title={editingSubject ? "Edit Subject" : "Add Subject"} width={520}>
