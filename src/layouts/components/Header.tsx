@@ -59,6 +59,12 @@ export const Header: React.FC<HeaderProps> = ({ isCollapsed, setIsCollapsed }) =
     },
     { type: 'divider', style: { margin: '4px 0' } },
     {
+      key: 'profile',
+      label: 'View Profile',
+      icon: <User size={14} />,
+      onClick: () => navigate(ROUTES.PROFILE),
+    },
+    {
       key: 'change-password',
       label: 'Change Password',
       icon: <KeyRound size={14} />,

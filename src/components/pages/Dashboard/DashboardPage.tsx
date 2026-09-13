@@ -140,10 +140,6 @@ const AdminDashboard = () => {
         <StatsCard title="Semesters" value={summary?.total_semesters ?? 0} icon={<Shield size={20} />} color="from-amber-500 to-orange-600" />
         <StatsCard title="Roles" value={summary?.total_roles ?? 0} icon={<Shield size={20} />} color="from-amber-500 to-orange-600" />
       </div>
-      <div className="bg-white rounded-2xl border border-gray-100 p-5 lg:p-6 shadow-sm">
-        <h3 className="text-base font-semibold text-gray-900 mb-2">Admin Overview</h3>
-        <p className="text-sm text-gray-500">System administration - manage users, roles, programs, and assignments via Administration menu. Student performance analytics is available to teachers and supervisors.</p>
-      </div>
     </>
   );
 };

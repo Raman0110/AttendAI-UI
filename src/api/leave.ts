@@ -20,3 +20,7 @@ export const reviewLeaveApi = async (id: string, status: "approved" | "rejected"
   const { data } = await axios.put<ApiResponse<any>>(ENDPOINTS.LEAVE.REVIEW(id), { status, remarks });
   return data;
 };
+export const getLeaveHistoryApi = async (params?: { status?: string; skip?: number; limit?: number }) => {
+  const { data } = await axios.get<ApiResponse<any[]>>(ENDPOINTS.LEAVE.HISTORY, { params });
+  return data;
+};

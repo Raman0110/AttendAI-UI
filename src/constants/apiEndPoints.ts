@@ -7,12 +7,14 @@ export const ENDPOINTS = {
   },
   USERS: {
     BASE: "/auth/users",
+    COUNT: "/auth/users/count",
     BY_ID: (id: string) => `/auth/users/${id}`,
     ROLES: (id: string) => `/auth/users/${id}/roles`,
     REMOVE_ROLE: (userId: string, roleId: string) => `/auth/users/${userId}/roles/${roleId}`,
   },
   ROLES: {
     BASE: "/auth/roles",
+    COUNT: "/auth/roles/count",
     BY_ID: (id: string) => `/auth/roles/${id}`,
   },
   ATTENDANCE: {
@@ -37,6 +39,7 @@ export const ENDPOINTS = {
   },
   PROGRAMS: {
     BASE: "/programs",
+    COUNT: "/programs/count",
     BY_ID: (id: string) => `/programs/${id}`,
     ACTIVE: "/programs/active",
   },
@@ -86,6 +89,7 @@ export const ENDPOINTS = {
   },
   SUBJECTS: {
     BASE: "/subjects",
+    COUNT: "/subjects/count",
     BY_ID: (id: string) => `/subjects/${id}`,
   },
   EMAIL_SETTINGS: {
@@ -104,6 +108,7 @@ export const ENDPOINTS = {
     BASE: "/leave",
     MY: "/leave/my",
     PENDING: "/leave/pending",
+    HISTORY: "/leave/history",
     REVIEW: (id: string) => `/leave/${id}/review`,
   },
 } as const;

@@ -5,6 +5,7 @@ export const ROUTES = {
   ATTENDANCE: "/attendance",
   FACE_ENCODING: "/face-encoding",
   CHANGE_PASSWORD: "/change-password",
+  PROFILE: "/profile",
   ADMIN: {
     USERS: "/admin/users",
     USER_DETAIL: (id: string) => `/admin/users/${id}`,

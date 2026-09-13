@@ -1,9 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { createLeaveApi, getMyLeavesApi, getPendingLeavesApi, reviewLeaveApi } from "@/api/leave";
+import { createLeaveApi, getMyLeavesApi, getPendingLeavesApi, reviewLeaveApi, getLeaveHistoryApi } from "@/api/leave";
 
 export const leaveKeys = {
   my: ["leave", "my"] as const,
   pending: ["leave", "pending"] as const,
+  history: ["leave", "history"] as const,
 };
 
 export function useMyLeave() {
@@ -18,5 +19,8 @@ export function useCreateLeave() {
 }
 export function useReviewLeave() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: ({ id, status, remarks }: { id: string; status: "approved" | "rejected"; remarks?: string }) => reviewLeaveApi(id, status, remarks), onSuccess: () => qc.invalidateQueries({ queryKey: leaveKeys.pending }) });
+  return useMutation({ mutationFn: ({ id, status, remarks }: { id: string; status: "approved" | "rejected"; remarks?: string }) => reviewLeaveApi(id, status, remarks), onSuccess: () => { qc.invalidateQueries({ queryKey: leaveKeys.pending }); qc.invalidateQueries({ queryKey: leaveKeys.history }); } });
+}
+export function useLeaveHistory(params?: { status?: string; skip?: number; limit?: number }) {
+  return useQuery({ queryKey: [...leaveKeys.history, params], queryFn: () => getLeaveHistoryApi(params) });
 }

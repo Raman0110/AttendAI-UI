@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { usePrograms, useCreateProgram, useUpdateProgram, useDeleteProgram } from "@/hooks/queries/usePrograms";
+import { usePrograms, useProgramsCount, useCreateProgram, useUpdateProgram, useDeleteProgram } from "@/hooks/queries/usePrograms";
 import { useProgramSemesters, useAssignProgramSemesters, useRemoveProgramSemester } from "@/hooks/queries/useProgramSemesters";
 import { useSemesters } from "@/hooks/queries/useSemesters";
 import PageHeader from "@/components/atoms/common/PageHeader";
@@ -28,10 +28,12 @@ const ProgramsPage = () => {
   const [pageSize, setPageSize] = useState(10);
   useEffect(() => { const t = setTimeout(() => { setDebounced(search); setPage(1); }, 300); return () => clearTimeout(t); }, [search]);
   const { data: programsRes, isLoading } = usePrograms({ search: debounced || undefined, skip: (page - 1) * pageSize, limit: pageSize });
+  const programs = programsRes?.data ?? [];
+  const { data: countRes } = useProgramsCount(debounced || undefined);
+  const totalPrograms = countRes?.data ?? programs.length;
   const createProgram = useCreateProgram();
   const updateProgram = useUpdateProgram();
   const deleteProgram = useDeleteProgram();
-  const programs = programsRes?.data ?? [];
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProgram, setEditingProgram] = useState<Program | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Program | null>(null);
@@ -158,7 +160,7 @@ const ProgramsPage = () => {
             data={programs}
             loading={isLoading}
             rowKey="id"
-            pagination={{ current: page, pageSize, total: programs.length < pageSize && page === 1 ? programs.length : page * pageSize + 1, showSizeChanger: true, pageSizeOptions: ["10", "20", "50", "100"], showTotal: (t: number) => `Total ${t} programs`, onChange: (p: number, ps: number) => { setPage(p); setPageSize(ps); } }}
+            pagination={{ current: page, pageSize, total: totalPrograms, showSizeChanger: true, pageSizeOptions: ["10", "20", "50", "100"], showTotal: (t: number) => `Total ${t} programs`, onChange: (p: number, ps: number) => { setPage(p); setPageSize(ps); } }}
           />
         </div>
       )}

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useRoles, useCreateRole, useUpdateRole, useDeleteRole } from "@/hooks/queries/useRoles";
+import { useRoles, useRolesCount, useCreateRole, useUpdateRole, useDeleteRole } from "@/hooks/queries/useRoles";
 import PageHeader from "@/components/atoms/common/PageHeader";
 import Table from "@/components/organism/Table";
 import Modal from "@/components/molecules/Modal";
@@ -28,10 +28,12 @@ const RolesPage = () => {
   const [pageSize, setPageSize] = useState(10);
   useEffect(() => { const t = setTimeout(() => { setDebounced(search); setPage(1); }, 300); return () => clearTimeout(t); }, [search]);
   const { data: rolesRes, isLoading } = useRoles({ search: debounced || undefined, skip: (page - 1) * pageSize, limit: pageSize });
+  const roles = rolesRes?.data ?? [];
+  const { data: countRes } = useRolesCount(debounced || undefined);
+  const totalRoles = countRes?.data ?? roles.length;
   const createRole = useCreateRole();
   const updateRole = useUpdateRole();
   const deleteRole = useDeleteRole();
-  const roles = rolesRes?.data ?? [];
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [deletingRole, setDeletingRole] = useState<Role | null>(null);
@@ -97,7 +99,7 @@ const RolesPage = () => {
             data={roles}
             loading={isLoading}
             rowKey="id"
-            pagination={{ current: page, pageSize, total: roles.length < pageSize && page === 1 ? roles.length : page * pageSize + 1, showSizeChanger: true, pageSizeOptions: ["10", "20", "50", "100"], showTotal: (t: number) => `Total ${t} roles`, onChange: (p: number, ps: number) => { setPage(p); setPageSize(ps); } }}
+            pagination={{ current: page, pageSize, total: totalRoles, showSizeChanger: true, pageSizeOptions: ["10", "20", "50", "100"], showTotal: (t: number) => `Total ${t} roles`, onChange: (p: number, ps: number) => { setPage(p); setPageSize(ps); } }}
           />
         </div>
       )}

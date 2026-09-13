@@ -10,6 +10,13 @@ export const getRolesApi = async (params?: { search?: string; skip?: number; lim
   return data;
 };
 
+export const getRolesCountApi = async (search?: string): Promise<ApiResponse<number>> => {
+  const { data } = await axios.get<ApiResponse<number>>(ENDPOINTS.ROLES.COUNT, {
+    params: search ? { search } : {},
+  });
+  return data;
+};
+
 export const getRoleByIdApi = async (id: string): Promise<ApiResponse<Role>> => {
   const { data } = await axios.get<ApiResponse<Role>>(ENDPOINTS.ROLES.BY_ID(id));
   return data;

@@ -25,6 +25,7 @@ const StudentAttendanceHistoryPage = lazy(() => import('@/components/pages/Atten
 const StudentLeavePage = lazy(() => import('@/components/pages/Leave/StudentLeavePage'));
 const TeacherLeavePage = lazy(() => import('@/components/pages/Leave/TeacherLeavePage'));
 const ChangePasswordPage = lazy(() => import('@/components/pages/Account/ChangePasswordPage'));
+const ProfilePage = lazy(() => import('@/components/pages/Account/ProfilePage'));
 
 export const publicRoutes: RouteDefinition[] = [
   {
@@ -83,6 +84,11 @@ export const protectedRoutes: RouteDefinition[] = [
   {
     path: 'change-password',
     element: ChangePasswordPage,
+    meta: { hideInMenu: true },
+  },
+  {
+    path: 'profile',
+    element: ProfilePage,
     meta: { hideInMenu: true },
   },
   {

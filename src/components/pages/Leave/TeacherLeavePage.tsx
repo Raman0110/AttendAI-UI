@@ -1,16 +1,22 @@
-import { usePendingLeaves, useReviewLeave } from "@/hooks/queries/useLeave";
+import { usePendingLeaves, useReviewLeave, useLeaveHistory } from "@/hooks/queries/useLeave";
 import PageHeader from "@/components/atoms/common/PageHeader";
 import Table from "@/components/organism/Table";
 import EmptyState from "@/components/atoms/common/EmptyState";
 import { notifySuccess, notifyError } from "@/components/atoms/common/Toast";
 import { getErrorMessage } from "@/utils/helpers";
-import { Tag, Input, Modal } from "antd";
+import { Tag, Input, Modal, Tabs } from "antd";
 import FormButton from "@/components/atoms/common/FormButton";
 import { useState } from "react";
 
 const TeacherLeavePage = () => {
-  const { data: res, isLoading } = usePendingLeaves();
-  const leaves = (res as any)?.data ?? [];
+  const [activeTab, setActiveTab] = useState<string>("pending");
+  const { data: pendingRes, isLoading: pendingLoading } = usePendingLeaves();
+  const pendingLeaves = (pendingRes as any)?.data ?? [];
+  const historyParams = activeTab === "pending" ? undefined : activeTab === "all" ? {} : { status: activeTab as any };
+  const { data: historyRes, isLoading: historyLoading } = useLeaveHistory(historyParams as any);
+  const historyLeaves = (historyRes as any)?.data ?? [];
+  const leaves = activeTab === "pending" ? pendingLeaves : historyLeaves;
+  const isLoading = activeTab === "pending" ? pendingLoading : historyLoading;
   const review = useReviewLeave();
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [remarks, setRemarks] = useState("");
@@ -23,17 +29,19 @@ const TeacherLeavePage = () => {
     { title: "Type", dataIndex: "leave_type", key: "leave_type", render: (v: string) => <Tag color={v==="sick"?"red":"blue"}>{v}</Tag> },
     { title: "Dates", key: "dates", render: (_: any, r: any) => `${r.start_date} to ${r.end_date}` },
     { title: "Reason", dataIndex: "reason", key: "reason", render: (v: string) => v || "-" },
-    { title: "Actions", key: "actions", render: (_: any, r: any) => (
+    { title: "Status", dataIndex: "status", key: "status", render: (v: string) => <Tag color={v==="approved"?"green":v==="rejected"?"red":"orange"}>{v}</Tag> },
+    ...(activeTab === "pending" ? [{ title: "Actions", key: "actions", render: (_: any, r: any) => (
       <div className="flex gap-2">
         <FormButton variant="primary" onClick={() => handle(r.id, "approved")} loading={review.isPending}>Approve</FormButton>
         <FormButton variant="outline" onClick={() => setRejectId(r.id)}>Reject</FormButton>
       </div>
-    )},
+    )}] : [{ title: "Remarks", dataIndex: "review_remarks", key: "review_remarks", render: (v: string) => v || "-" }]),
   ];
   return (
     <div>
       <PageHeader title="Leave Requests" subtitle="Approve/reject leaves for your assigned subjects (any one teacher of that subject can approve)" />
-      {leaves.length === 0 && !isLoading ? <EmptyState title="No pending leaves" description="All caught up." /> : (
+      <Tabs activeKey={activeTab} onChange={setActiveTab} items={[{ key: "pending", label: "Pending" }, { key: "approved", label: "Approved" }, { key: "rejected", label: "Rejected" }, { key: "all", label: "All" }]} />
+      {leaves.length === 0 && !isLoading ? <EmptyState title={`No ${activeTab} leaves`} description={activeTab === "pending" ? "All caught up." : `No ${activeTab} leaves.`} /> : (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <Table columns={columns as any} data={leaves} loading={isLoading} rowKey="id" pagination={{ pageSize: 10, showSizeChanger: true, pageSizeOptions: ["10","20","50"] } as any} />
         </div>

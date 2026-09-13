@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getSubjectsApi,
+  getSubjectsCountApi,
   createSubjectApi,
   updateSubjectApi,
   deleteSubjectApi,
@@ -9,12 +10,20 @@ import type { SubjectCreateRequest, SubjectUpdateRequest } from "@/types/attenda
 
 export const subjectKeys = {
   all: ["subjects"] as const,
+  count: (search?: string) => ["subjects", "count", search ?? ""] as const,
 };
 
 export function useSubjects(params?: { search?: string; skip?: number; limit?: number }) {
   return useQuery({
     queryKey: [...subjectKeys.all, params],
     queryFn: () => getSubjectsApi(params),
+  });
+}
+
+export function useSubjectsCount(search?: string) {
+  return useQuery({
+    queryKey: subjectKeys.count(search),
+    queryFn: () => getSubjectsCountApi(search),
   });
 }
 

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getRolesApi,
+  getRolesCountApi,
   getRoleByIdApi,
   createRoleApi,
   updateRoleApi,
@@ -10,10 +11,15 @@ import {
 export const rolesKeys = {
   all: ["roles"] as const,
   byId: (id: string) => ["roles", id] as const,
+  count: (search?: string) => ["roles", "count", search ?? ""] as const,
 };
 
 export function useRoles(params?: { search?: string; skip?: number; limit?: number }) {
   return useQuery({ queryKey: [...rolesKeys.all, params], queryFn: () => getRolesApi(params) });
+}
+
+export function useRolesCount(search?: string) {
+  return useQuery({ queryKey: rolesKeys.count(search), queryFn: () => getRolesCountApi(search) });
 }
 
 export function useRoleById(id: string) {

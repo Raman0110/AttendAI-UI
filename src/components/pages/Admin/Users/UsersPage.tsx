@@ -1,5 +1,5 @@
 import { useState, useEffect, type ReactNode } from "react";
-import { useUsers, useUpdateUser, useDeleteUser } from "@/hooks/queries/useUsers";
+import { useUsers, useUsersCount, useCreateUser, useUpdateUser, useDeleteUser } from "@/hooks/queries/useUsers";
 import { useRoles } from "@/hooks/queries/useRoles";
 import { usePrograms } from "@/hooks/queries/usePrograms";
 import { useSemesters } from "@/hooks/queries/useSemesters";
@@ -25,7 +25,6 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { userUpdateSchema } from "@/schemas/user";
 import { registerSchema } from "@/schemas/auth";
-import { registerApi } from "@/api/auth";
 import type { z } from "zod";
 
 type RegisterFormData = z.infer<typeof registerSchema>;
@@ -44,6 +43,8 @@ const UsersPage = () => {
   useEffect(() => { const t = setTimeout(() => { setDebounced(search); setPage(1); }, 300); return () => clearTimeout(t); }, [search]);
   const { data: usersRes, isLoading } = useUsers({ search: debounced || undefined, skip: (page - 1) * pageSize, limit: pageSize });
   const users = usersRes?.data ?? [];
+  const { data: countRes } = useUsersCount(debounced || undefined);
+  const totalUsers = countRes?.data ?? users.length;
   const { data: rolesRes } = useRoles();
   const roles = rolesRes?.data ?? [];
   const { data: programsRes } = usePrograms();
@@ -53,6 +54,7 @@ const UsersPage = () => {
   const { data: subjectsRes } = useSubjects();
   const subjects = subjectsRes?.data ?? [];
 
+  const createUser = useCreateUser();
   const updateUser = useUpdateUser();
   const deleteUser = useDeleteUser();
   const bulkAssign = useBulkAssignTeacher();
@@ -103,7 +105,7 @@ const UsersPage = () => {
   const onAdd = async (data: RegisterFormData) => {
     try {
       const { confirm_password, ...registerData } = data;
-      await registerApi({
+      await createUser.mutateAsync({
         ...registerData,
         phone_number: registerData.phone_number || undefined,
         parent_number: registerData.parent_number || undefined,
@@ -113,6 +115,7 @@ const UsersPage = () => {
         semester_id: addRole === "student" ? addSemester : undefined,
       });
       notifySuccess("User created");
+      setPage(1);
       closeModal();
     } catch (error) { notifyError(getErrorMessage(error)); }
   };
@@ -219,7 +222,7 @@ const UsersPage = () => {
             data={users}
             loading={isLoading}
             rowKey="id"
-            pagination={{ current: page, pageSize, total: users.length < pageSize && page === 1 ? users.length : page * pageSize + 1, showSizeChanger: true, pageSizeOptions: ["10", "20", "50", "100"], showTotal: (t: number) => `Total ${t} users`, onChange: (p: number, ps: number) => { setPage(p); setPageSize(ps); } }}
+            pagination={{ current: page, pageSize, total: totalUsers, showSizeChanger: true, pageSizeOptions: ["10", "20", "50", "100"], showTotal: (t: number) => `Total ${t} users`, onChange: (p: number, ps: number) => { setPage(p); setPageSize(ps); } }}
           />
         </div>
       )}

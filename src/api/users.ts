@@ -12,6 +12,13 @@ export const getUsersApi = async (params?: { search?: string; skip?: number; lim
   return data;
 };
 
+export const getUsersCountApi = async (search?: string): Promise<ApiResponse<number>> => {
+  const { data } = await axios.get<ApiResponse<number>>(ENDPOINTS.USERS.COUNT, {
+    params: search ? { search } : {},
+  });
+  return data;
+};
+
 export const getUserByIdApi = async (id: string): Promise<ApiResponse<User>> => {
   const { data } = await axios.get<ApiResponse<User>>(ENDPOINTS.USERS.BY_ID(id));
   return data;

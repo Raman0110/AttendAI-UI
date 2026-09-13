@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useSubjects, useCreateSubject, useUpdateSubject, useDeleteSubject } from "@/hooks/queries/useSubjects";
+import { useSubjects, useSubjectsCount, useCreateSubject, useUpdateSubject, useDeleteSubject } from "@/hooks/queries/useSubjects";
 import PageHeader from "@/components/atoms/common/PageHeader";
 import Table from "@/components/organism/Table";
 import Modal from "@/components/molecules/Modal";
@@ -22,10 +22,12 @@ const SubjectsPage = () => {
   const [pageSize, setPageSize] = useState(10);
   useEffect(() => { const t = setTimeout(() => { setDebounced(search); setPage(1); }, 300); return () => clearTimeout(t); }, [search]);
   const { data: subjectsRes, isLoading } = useSubjects({ search: debounced || undefined, skip: (page - 1) * pageSize, limit: pageSize });
+  const subjects = subjectsRes?.data ?? [];
+  const { data: countRes } = useSubjectsCount(debounced || undefined);
+  const totalSubjects = countRes?.data ?? subjects.length;
   const createSubject = useCreateSubject();
   const updateSubject = useUpdateSubject();
   const deleteSubject = useDeleteSubject();
-  const subjects = subjectsRes?.data ?? [];
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
@@ -114,7 +116,7 @@ const SubjectsPage = () => {
             data={subjects}
             loading={isLoading}
             rowKey="id"
-            pagination={{ current: page, pageSize, total: subjects.length < pageSize && page === 1 ? subjects.length : page * pageSize + 1, showSizeChanger: true, pageSizeOptions: ["10", "20", "50", "100"], showTotal: (t: number) => `Total ${t} subjects`, onChange: (p: number, ps: number) => { setPage(p); setPageSize(ps); } }}
+            pagination={{ current: page, pageSize, total: totalSubjects, showSizeChanger: true, pageSizeOptions: ["10", "20", "50", "100"], showTotal: (t: number) => `Total ${t} subjects`, onChange: (p: number, ps: number) => { setPage(p); setPageSize(ps); } }}
           />
         </div>
       )}
