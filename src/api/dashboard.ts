@@ -41,6 +41,11 @@ export const exportDashboardApi = async (filters?: DashboardFilters & { format?:
   return data;
 };
 
+export const exportDashboardBlobApi = async (filters?: DashboardFilters & { format?: "xlsx" | "pdf"; limit?: number; include_charts?: boolean }): Promise<Blob> => {
+  const { data } = await axios.get(ENDPOINTS.DASHBOARD.EXPORT, { params: filters, responseType: "blob" });
+  return data as Blob;
+};
+
 export const trainMLApi = async (filters?: DashboardFilters): Promise<ApiResponse<{ trained: boolean; theta: number[]; cost: number; metrics: any; samples: number }>> => {
   const { data } = await axios.post<ApiResponse<{ trained: boolean; theta: number[]; cost: number; metrics: any; samples: number }>>(ENDPOINTS.DASHBOARD.ML_TRAIN, null, { params: filters });
   return data;
