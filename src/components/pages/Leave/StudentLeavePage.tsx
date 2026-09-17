@@ -52,7 +52,7 @@ const StudentLeavePage = () => {
   return (
     <div>
       <PageHeader title="My Leaves" subtitle="Request sick/casual leave per subject - excused not counted as absent" />
-      <div className="bg-white rounded-2xl border border-gray-100 p-5 mb-6 shadow-sm">
+      <div className="bg-surface rounded-2xl border border-border-main p-5 mb-6 shadow-sm">
         <h3 className="font-semibold mb-3">New Leave Request</h3>
         <div className="flex flex-wrap gap-3 items-end">
           <Select mode="multiple" placeholder="Subjects" style={{ minWidth: 300 }} value={subjectIds} onChange={setSubjectIds} options={subjects.map((s: any) => ({ label: `${s.name} (${s.code})`, value: s.id }))} />
@@ -66,7 +66,7 @@ const StudentLeavePage = () => {
           <FormButton onClick={handleSubmit} loading={createLeave.isPending}><Plus size={16} />Submit</FormButton>
         </div>
       </div>
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="bg-surface rounded-2xl border border-border-main shadow-sm overflow-hidden">
         <Table columns={columns as any} data={leaves} loading={isLoading} rowKey="id" pagination={{ pageSize: 10, showSizeChanger: true, pageSizeOptions: ["10","20","50"] } as any} />
       </div>
     </div>

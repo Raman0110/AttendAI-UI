@@ -18,6 +18,17 @@ export const getErrorMessage = (error: unknown): string => {
   if (typeof error === "string") return error;
   if (error && typeof error === "object") {
     const obj = error as Record<string, unknown>;
+    // Axios timeout / network errors have no response
+    const code = obj.code as string | undefined;
+    const msgLower = String(obj.message || "").toLowerCase();
+    if (code === "ECONNABORTED" || msgLower.includes("timeout") || msgLower.includes("exceeded") || msgLower.includes("network error")) {
+      if (msgLower.includes("timeout") || code === "ECONNABORTED") {
+        return "Request timed out — email service slow. In-app notice was still queued (check Bell). Try fewer students or check Email Settings.";
+      }
+      if (msgLower.includes("network")) {
+        return "Network error — please check your connection and try again.";
+      }
+    }
     // Axios error shape: error.response.data.message
     const response = obj.response as Record<string, unknown> | undefined;
     if (response?.data && typeof response.data === "object") {

@@ -186,12 +186,12 @@ const UsersPage = () => {
   };
 
   const columns = [
-    { key: "username", title: "Username", dataIndex: "username", sortable: true, render: (v: string) => <span className="font-medium text-gray-800">{v}</span> },
-    { key: "email", title: "Email", dataIndex: "email", sortable: true, render: (v: string) => <span className="text-gray-500">{v}</span> },
-    { key: "full_name", title: "Full Name", dataIndex: "full_name", sortable: true, render: (v: string | null) => v || <span className="text-gray-300">-</span> },
-    { key: "role", title: "Role", dataIndex: "role", sortable: true, render: (v: string | null) => v ? <StatusTag status={v} /> : <span className="text-gray-300">-</span> },
+    { key: "username", title: "Username", dataIndex: "username", sortable: true, render: (v: string) => <span className="font-medium text-text-main">{v}</span> },
+    { key: "email", title: "Email", dataIndex: "email", sortable: true, render: (v: string) => <span className="text-text-muted">{v}</span> },
+    { key: "full_name", title: "Full Name", dataIndex: "full_name", sortable: true, render: (v: string | null) => v || <span className="text-text-muted">-</span> },
+    { key: "role", title: "Role", dataIndex: "role", sortable: true, render: (v: string | null) => v ? <StatusTag status={v} /> : <span className="text-text-muted">-</span> },
     { key: "is_active", title: "Active", dataIndex: "is_active", render: (v: boolean, rec: User) => <Switch checked={v} onChange={(c) => handleToggleActive(rec, c)} size="small" /> },
-    { key: "created_at", title: "Created", dataIndex: "created_at", sortable: true, render: (v: string) => <span className="text-sm text-gray-400">{formatDateTime(v)}</span> },
+    { key: "created_at", title: "Created", dataIndex: "created_at", sortable: true, render: (v: string) => <span className="text-sm text-text-muted">{formatDateTime(v)}</span> },
     { key: "actions", title: "", render: (_: unknown, r: User) => (
       <div className="flex gap-1 justify-end">
         {r.role === "teacher" && (
@@ -216,7 +216,7 @@ const UsersPage = () => {
       {!isLoading && users.length === 0 && !debounced ? (
         <EmptyState title="No users" />
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="bg-surface rounded-2xl border border-border-main shadow-sm overflow-hidden">
           <Table
             columns={columns}
             data={users}
@@ -382,30 +382,30 @@ const UsersPage = () => {
         <div className="space-y-4">
           <div className="flex items-end gap-3">
             <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Program</label>
+              <label className="block text-sm font-medium text-text-main mb-1.5">Program</label>
               <Select style={{ width: "100%" }} placeholder="Select program" value={selectedProgram} onChange={setSelectedProgram}
                 options={programs.map((p) => ({ label: p.name, value: p.id }))} />
             </div>
             <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Semester</label>
+              <label className="block text-sm font-medium text-text-main mb-1.5">Semester</label>
               <Select style={{ width: "100%" }} placeholder="Select semester" value={selectedSemester} onChange={setSelectedSemester}
                 options={semesters.map((s) => ({ label: s.name, value: s.id }))} />
             </div>
             <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Subject</label>
+              <label className="block text-sm font-medium text-text-main mb-1.5">Subject</label>
               <Select style={{ width: "100%" }} placeholder="Select subject" value={selectedSubject} onChange={setSelectedSubject}
                 options={subjects.map((s) => ({ label: `${s.name} (${s.code})`, value: s.id }))} />
             </div>
             <FormButton onClick={handleAssign} disabled={!selectedProgram || !selectedSemester || !selectedSubject} className="!px-4 !py-2 !text-sm">Assign</FormButton>
           </div>
           <div className="border-t pt-4">
-            <h4 className="text-sm font-semibold text-gray-700 mb-3">Current Assignments</h4>
+            <h4 className="text-sm font-semibold text-text-main mb-3">Current Assignments</h4>
             {assignments.length === 0 ? (
-              <p className="text-sm text-gray-400">No assignments yet.</p>
+              <p className="text-sm text-text-muted">No assignments yet.</p>
             ) : (
               <div className="space-y-2">
                 {assignments.map((a) => (
-                  <div key={a.id} className="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2">
+                  <div key={a.id} className="flex items-center justify-between bg-bg-app rounded-lg px-3 py-2">
                     <div className="flex items-center gap-2">
                       <Tag color="blue">{a.program_name || a.program_id.slice(0, 8)}</Tag>
                       <Tag color="green">{a.semester_name || a.semester_id.slice(0, 8)}</Tag>

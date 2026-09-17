@@ -128,10 +128,10 @@ const ProgramsPage = () => {
 
   const columns = [
     { title: "Code", dataIndex: "code", key: "code", sortable: true, render: (v: string) => <span className="font-semibold text-indigo-600 text-xs uppercase">{v}</span> },
-    { title: "Name", dataIndex: "name", key: "name", sortable: true, render: (v: string) => <span className="font-medium text-gray-800">{v}</span> },
-    { title: "Description", dataIndex: "description", key: "description", sortable: true, render: (desc: string | null) => desc ?? <span className="text-gray-300">-</span> },
+    { title: "Name", dataIndex: "name", key: "name", sortable: true, render: (v: string) => <span className="font-medium text-text-main">{v}</span> },
+    { title: "Description", dataIndex: "description", key: "description", sortable: true, render: (desc: string | null) => desc ?? <span className="text-text-muted">-</span> },
     { title: "Active", key: "is_active", render: (_: unknown, r: Program) => <StatusTag status={r.is_active ? "active" : "inactive"} /> },
-    { title: "Created", dataIndex: "created_at", key: "created_at", render: (date: string) => <span className="text-sm text-gray-400">{formatDateTime(date)}</span> },
+    { title: "Created", dataIndex: "created_at", key: "created_at", render: (date: string) => <span className="text-sm text-text-muted">{formatDateTime(date)}</span> },
     { title: "", key: "actions", render: (_: unknown, r: Program) => (
       <div className="flex gap-1 justify-end">
         <ActionButton icon={<BookOpen size={14} />} onClick={() => openSemesterModal(r)} title="Semesters" variant="edit" />
@@ -154,7 +154,7 @@ const ProgramsPage = () => {
       {!isLoading && programs.length === 0 && !debounced ? (
         <EmptyState title="No programs" />
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="bg-surface rounded-2xl border border-border-main shadow-sm overflow-hidden">
           <Table
             columns={columns}
             data={programs}
@@ -176,7 +176,7 @@ const ProgramsPage = () => {
             <Controller name="description" control={control} render={({ field }) => <Input {...field} placeholder="Optional description" />} />
           </FormField>
           <div className="flex items-center gap-3">
-            <label className="text-sm font-medium text-gray-700">Active</label>
+            <label className="text-sm font-medium text-text-main">Active</label>
             <Controller name="is_active" control={control} render={({ field: { value, onChange } }) => (
               <Switch checked={value} onChange={onChange} />
             )} />
@@ -190,25 +190,25 @@ const ProgramsPage = () => {
 
       <Modal open={semesterModalOpen} onClose={closeSemesterModal} title={`Semesters — ${semesterProgram?.name ?? ""}`} width={480}>
         <div className="space-y-3 py-2">
-          <p className="text-sm text-gray-400 mb-4">Select which semesters belong to this program.</p>
+          <p className="text-sm text-text-muted mb-4">Select which semesters belong to this program.</p>
           {allSemesters.length === 0 ? (
             <EmptyState title="No semesters available" description="Create semesters first." />
           ) : (
             allSemesters.map((sem) => (
-              <label key={sem.id} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
+              <label key={sem.id} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-bg-app cursor-pointer transition-colors">
                 <Checkbox
                   checked={getCheckboxValue(sem.id)}
                   onChange={(e) => toggleSemester(sem.id)(e.target.checked)}
                 />
                 <div>
-                  <span className="text-sm font-medium text-gray-800">{sem.code}</span>
-                  <span className="text-sm text-gray-500 ml-2">{sem.name}</span>
+                  <span className="text-sm font-medium text-text-main">{sem.code}</span>
+                  <span className="text-sm text-text-muted ml-2">{sem.name}</span>
                 </div>
               </label>
             ))
           )}
         </div>
-        <div className="flex justify-end gap-3 pt-4 border-t border-gray-100 mt-4">
+        <div className="flex justify-end gap-3 pt-4 border-t border-border-main mt-4">
           <FormButton variant="outline" onClick={closeSemesterModal}>Cancel</FormButton>
           <FormButton onClick={handleSaveSemesters} loading={assignSemesters.isPending}>Save</FormButton>
         </div>

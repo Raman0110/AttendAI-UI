@@ -125,14 +125,14 @@ const EmailSettingsPage = () => {
       <PageHeader title="Email Settings" subtitle="Configure the SMTP server used to send emails" />
 
       <div className="max-w-3xl">
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="flex items-center gap-3 px-6 py-4 border-b border-gray-100">
+        <div className="bg-surface rounded-2xl border border-border-main shadow-sm overflow-hidden">
+          <div className="flex items-center gap-3 px-6 py-4 border-b border-border-main">
             <div className="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center">
               <Mail size={18} className="text-indigo-600" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-gray-800">SMTP Configuration</h2>
-              <p className="text-xs text-gray-400">Powering outgoing emails for AttendAI</p>
+              <h2 className="text-sm font-semibold text-text-main">SMTP Configuration</h2>
+              <p className="text-xs text-text-muted">Powering outgoing emails for AttendAI</p>
             </div>
           </div>
 
@@ -183,7 +183,7 @@ const EmailSettingsPage = () => {
               </FormField>
             </div>
 
-            <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-gray-100">
+            <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-border-main">
               <FormButton variant="outline" onClick={() => { setToEmail(settings?.sender_email || ""); setTestOpen(true); }} icon={<Send size={16} />} disabled={isLoading || isSaving}>
                 Send Test Email
               </FormButton>

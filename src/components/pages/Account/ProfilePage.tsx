@@ -10,8 +10,8 @@ import { Tag } from "antd";
 
 const InfoRow = ({ label, value }: { label: string; value: React.ReactNode }) => (
   <div className="flex justify-between gap-4 py-2.5 border-b border-gray-50 last:border-0">
-    <span className="text-sm text-gray-400">{label}</span>
-    <span className="text-sm font-medium text-gray-800 text-right">{value || "—"}</span>
+    <span className="text-sm text-text-muted">{label}</span>
+    <span className="text-sm font-medium text-text-main text-right">{value || "—"}</span>
   </div>
 );
 
@@ -43,13 +43,13 @@ const ProfilePage = () => {
     <div>
       <PageHeader title="Profile" subtitle="View your account information" />
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6 flex items-center gap-4">
+      <div className="bg-surface rounded-2xl border border-border-main shadow-sm p-6 mb-6 flex items-center gap-4">
         <div className="w-14 h-14 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center text-lg font-bold text-indigo-700 shrink-0">
           {initials}
         </div>
         <div className="min-w-0">
-          <p className="text-base font-semibold text-gray-900 truncate">{user.full_name || user.username}</p>
-          <p className="text-sm text-gray-400 truncate">{user.email}</p>
+          <p className="text-base font-semibold text-text-main truncate">{user.full_name || user.username}</p>
+          <p className="text-sm text-text-muted truncate">{user.email}</p>
           <div className="mt-1.5">
             <StatusTag status={role || "unknown"} />
           </div>
@@ -57,8 +57,8 @@ const ProfilePage = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-          <h3 className="text-base font-semibold text-gray-900 mb-3">Personal Information</h3>
+        <div className="bg-surface rounded-2xl border border-border-main shadow-sm p-6">
+          <h3 className="text-base font-semibold text-text-main mb-3">Personal Information</h3>
           <InfoRow label="Username" value={user.username} />
           <InfoRow label="Email" value={user.email} />
           <InfoRow label="Full Name" value={user.full_name} />
@@ -66,16 +66,16 @@ const ProfilePage = () => {
         </div>
 
         {role === "student" ? (
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-            <h3 className="text-base font-semibold text-gray-900 mb-3">Academic & Parent Contact</h3>
+          <div className="bg-surface rounded-2xl border border-border-main shadow-sm p-6">
+            <h3 className="text-base font-semibold text-text-main mb-3">Academic & Parent Contact</h3>
             <InfoRow label="Program" value={programName} />
             <InfoRow label="Semester" value={semesterName} />
             <InfoRow label="Parent Phone" value={user.parent_number} />
             <InfoRow label="Parent Email" value={user.parent_email} />
           </div>
         ) : isTeacher ? (
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-            <h3 className="text-base font-semibold text-gray-900 mb-3">My Assignments</h3>
+          <div className="bg-surface rounded-2xl border border-border-main shadow-sm p-6">
+            <h3 className="text-base font-semibold text-text-main mb-3">My Assignments</h3>
             {assignmentsLoading ? (
               <Loader />
             ) : assignments.length === 0 ? (
@@ -93,15 +93,15 @@ const ProfilePage = () => {
             )}
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-            <h3 className="text-base font-semibold text-gray-900 mb-3">Account</h3>
+          <div className="bg-surface rounded-2xl border border-border-main shadow-sm p-6">
+            <h3 className="text-base font-semibold text-text-main mb-3">Account</h3>
             <InfoRow label="Superuser" value={user.is_superuser ? "Yes" : "No"} />
             <InfoRow label="Active" value={user.is_active ? "Yes" : "No"} />
           </div>
         )}
       </div>
 
-      <p className="text-xs text-gray-400 mt-4">Contact admin to update information.</p>
+      <p className="text-xs text-text-muted mt-4">Contact admin to update information.</p>
     </div>
   );
 };

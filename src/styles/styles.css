@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-bg-app: var(--background);
   --color-sidebar-bg: var(--sidebar-bg);
@@ -21,6 +23,17 @@
   --primary: #4f46e5;
   --secondary: #0ea5e9;
   --border: #cbd5e1;
+}
+
+.dark {
+  --background: #0f172a;
+  --sidebar-bg: #020617;
+  --surface: #1e293b;
+  --text-primary: #f8fafc;
+  --text-muted: #94a3b8;
+  --primary: #818cf8;
+  --secondary: #38bdf8;
+  --border: #334155;
 }
 
 body {

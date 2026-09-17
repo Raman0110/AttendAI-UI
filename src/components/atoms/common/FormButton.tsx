@@ -10,6 +10,7 @@ interface FormButtonProps {
   className?: string;
   icon?: ReactNode;
   block?: boolean;
+  title?: string;
 }
 
 const FormButton = ({
@@ -22,12 +23,14 @@ const FormButton = ({
   className = "",
   icon,
   block = false,
+  title,
 }: FormButtonProps) => {
   return (
     <button
       type={type}
       onClick={onClick}
       disabled={disabled || loading}
+      title={title}
       className={`form-btn form-btn-${variant} ${block ? "w-full" : ""} ${disabled || loading ? "form-btn-disabled" : ""} ${className}`}
     >
       {loading && <span className="form-btn-spinner" />}

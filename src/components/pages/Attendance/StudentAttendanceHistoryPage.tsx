@@ -76,7 +76,7 @@ const StudentAttendanceHistoryPage = () => {
       title: "Time",
       dataIndex: "time",
       key: "time",
-      render: (v: string) => <span className="text-sm text-gray-500">{v ? v.slice(0, 5) : "—"}</span>,
+      render: (v: string) => <span className="text-sm text-text-muted">{v ? v.slice(0, 5) : "—"}</span>,
     },
     {
       title: "Status",
@@ -141,8 +141,8 @@ const StudentAttendanceHistoryPage = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <div className="bg-white rounded-2xl border border-gray-100 p-5 lg:p-6 shadow-sm">
-          <h3 className="text-base font-semibold text-gray-900 mb-5 flex items-center gap-2"><CalendarRange size={16} className="text-gray-300" /> Attendance Distribution</h3>
+        <div className="bg-surface rounded-2xl border border-border-main p-5 lg:p-6 shadow-sm">
+          <h3 className="text-base font-semibold text-text-main mb-5 flex items-center gap-2"><CalendarRange size={16} className="text-text-muted" /> Attendance Distribution</h3>
           {pieData.length > 0 ? (
             <ResponsiveContainer width="100%" height={260}>
               <PieChart>
@@ -159,26 +159,26 @@ const StudentAttendanceHistoryPage = () => {
             <EmptyState title="No data" description="No attendance for selected filters." />
           )}
         </div>
-        <div className="bg-white rounded-2xl border border-gray-100 p-5 lg:p-6 shadow-sm">
-          <h3 className="text-base font-semibold text-gray-900 mb-5 flex items-center gap-2"><BookOpen size={16} className="text-gray-300" /> Summary</h3>
+        <div className="bg-surface rounded-2xl border border-border-main p-5 lg:p-6 shadow-sm">
+          <h3 className="text-base font-semibold text-text-main mb-5 flex items-center gap-2"><BookOpen size={16} className="text-text-muted" /> Summary</h3>
           <div className="space-y-3 text-sm">
-            <div className="flex justify-between"><span className="text-gray-500">Total Classes</span><span className="font-semibold">{filteredSummary?.total_classes ?? 0}</span></div>
-            <div className="flex justify-between"><span className="text-gray-500">Present</span><span className="font-semibold text-emerald-600">{filteredSummary?.present ?? 0}</span></div>
-            <div className="flex justify-between"><span className="text-gray-500">Late</span><span className="font-semibold text-amber-600">{filteredSummary?.late ?? 0}</span></div>
-            <div className="flex justify-between"><span className="text-gray-500">Absent</span><span className="font-semibold text-red-500">{filteredSummary?.absent ?? 0}</span></div>
-            <div className="flex justify-between border-t pt-3"><span className="text-gray-700 font-medium">Attendance Rate</span><span className="font-bold text-indigo-600">{filteredSummary?.attendance_percentage ?? 0}%</span></div>
-            <p className="text-xs text-gray-400">Late counted as present. Period: {startDate} to {endDate}</p>
+            <div className="flex justify-between"><span className="text-text-muted">Total Classes</span><span className="font-semibold">{filteredSummary?.total_classes ?? 0}</span></div>
+            <div className="flex justify-between"><span className="text-text-muted">Present</span><span className="font-semibold text-emerald-600">{filteredSummary?.present ?? 0}</span></div>
+            <div className="flex justify-between"><span className="text-text-muted">Late</span><span className="font-semibold text-amber-600">{filteredSummary?.late ?? 0}</span></div>
+            <div className="flex justify-between"><span className="text-text-muted">Absent</span><span className="font-semibold text-red-500">{filteredSummary?.absent ?? 0}</span></div>
+            <div className="flex justify-between border-t pt-3"><span className="text-text-main font-medium">Attendance Rate</span><span className="font-bold text-indigo-600">{filteredSummary?.attendance_percentage ?? 0}%</span></div>
+            <p className="text-xs text-text-muted">Late counted as present. Period: {startDate} to {endDate}</p>
           </div>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-gray-900">Detailed Records ({records.length})</h3>
-          <span className="text-xs text-gray-400">{startDate} to {endDate}</span>
+      <div className="bg-surface rounded-2xl border border-border-main shadow-sm overflow-hidden">
+        <div className="p-4 border-b border-border-main flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-text-main">Detailed Records ({records.length})</h3>
+          <span className="text-xs text-text-muted">{startDate} to {endDate}</span>
         </div>
         {isLoading ? (
-          <div className="text-center py-16 text-gray-300">Loading...</div>
+          <div className="text-center py-16 text-text-muted">Loading...</div>
         ) : records.length === 0 ? (
           <EmptyState title="No records" description="No attendance found for selected filters." />
         ) : (

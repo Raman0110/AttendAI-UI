@@ -43,8 +43,8 @@ const FilterBar = ({ filters, setFilters, onExport }: { filters: DashboardFilter
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-4 mb-6 shadow-sm flex flex-wrap gap-3 items-end">
-      <div className="flex items-center gap-2 text-sm font-medium text-gray-700"><Filter size={16} /> Filters</div>
+    <div className="bg-surface rounded-2xl border border-border-main p-4 mb-6 shadow-sm flex flex-wrap gap-3 items-end">
+      <div className="flex items-center gap-2 text-sm font-medium text-text-main"><Filter size={16} /> Filters</div>
       <Select
         placeholder="Program"
         allowClear
@@ -147,8 +147,8 @@ const AdminDashboard = () => {
 const MLAtRiskSection = ({ filters }: { filters: DashboardFilters }) => {
   const { data: mlRes, isLoading } = useMLAtRisk(filters);
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-5 lg:p-6 shadow-sm mt-6">
-      <h3 className="text-base font-semibold text-gray-900 mb-5 flex items-center gap-2"><AlertTriangle size={16} className="text-red-500" /> High Risk Students</h3>
+    <div className="bg-surface rounded-2xl border border-border-main p-5 lg:p-6 shadow-sm mt-6">
+      <h3 className="text-base font-semibold text-text-main mb-5 flex items-center gap-2"><AlertTriangle size={16} className="text-red-500" /> High Risk Students</h3>
       {isLoading ? <Loader /> : mlRes?.data && mlRes.data.length > 0 ? (
         <Table
           dataSource={(mlRes.data as any).filter((r: any) => r.risk_label === "at-risk").slice(0, 5)}
@@ -166,7 +166,7 @@ const MLAtRiskSection = ({ filters }: { filters: DashboardFilters }) => {
           ]}
         />
       ) : <EmptyState title="No high risk students" description="All students are performing well. Predictions update automatically." />}
-      <p className="text-xs text-gray-400 mt-3">Predictions based on attendance patterns to help teachers support students early.</p>
+      <p className="text-xs text-text-muted mt-3">Predictions based on attendance patterns to help teachers support students early.</p>
     </div>
   );
 };
@@ -185,25 +185,25 @@ const TeacherDashboard = ({ filters }: { filters: DashboardFilters }) => {
         <StatsCard title="Attendance %" value={s?.attendance_percentage != null ? `${s.attendance_percentage}%` : "—"} icon={<Shield size={20} />} color="from-amber-500 to-orange-600" />
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <div className="bg-white rounded-2xl border border-gray-100 p-5 lg:p-6 shadow-sm">
-          <h3 className="text-base font-semibold text-gray-900 mb-5">Attendance Trend</h3>
+        <div className="bg-surface rounded-2xl border border-border-main p-5 lg:p-6 shadow-sm">
+          <h3 className="text-base font-semibold text-text-main mb-5">Attendance Trend</h3>
           <TrendsChart data={s?.attendance_by_day ?? []} />
         </div>
-        <div className="bg-white rounded-2xl border border-gray-100 p-5 lg:p-6 shadow-sm">
-          <h3 className="text-base font-semibold text-gray-900 mb-5">Subject Breakdown</h3>
+        <div className="bg-surface rounded-2xl border border-border-main p-5 lg:p-6 shadow-sm">
+          <h3 className="text-base font-semibold text-text-main mb-5">Subject Breakdown</h3>
           <SubjectChart data={s?.subject_breakdown ?? []} />
         </div>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-gray-100 p-5 lg:p-6 shadow-sm">
-          <h3 className="text-base font-semibold text-gray-900 mb-5 flex items-center gap-2"><Clock size={16} className="text-gray-300" /> Recent Attendance</h3>
+        <div className="bg-surface rounded-2xl border border-border-main p-5 lg:p-6 shadow-sm">
+          <h3 className="text-base font-semibold text-text-main mb-5 flex items-center gap-2"><Clock size={16} className="text-text-muted" /> Recent Attendance</h3>
           {s?.recent_attendance && s.recent_attendance.length > 0 ? (
             <div className="space-y-1">
               {s.recent_attendance.slice(0, 5).map((record) => (
-                <div key={record.id} className="flex items-center justify-between py-3 px-3 rounded-xl hover:bg-gray-50 transition-colors -mx-3">
+                <div key={record.id} className="flex items-center justify-between py-3 px-3 rounded-xl hover:bg-bg-app transition-colors -mx-3">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center text-xs font-bold text-indigo-700">{(record.user_name || "?").charAt(0).toUpperCase()}</div>
-                    <div><p className="text-sm font-medium text-gray-800">{record.user_name || "Unknown"}</p><p className="text-xs text-gray-400">{formatDateTime(record.timestamp)}</p></div>
+                    <div><p className="text-sm font-medium text-text-main">{record.user_name || "Unknown"}</p><p className="text-xs text-text-muted">{formatDateTime(record.timestamp)}</p></div>
                   </div>
                   <StatusTag status={record.status} />
                 </div>
@@ -211,8 +211,8 @@ const TeacherDashboard = ({ filters }: { filters: DashboardFilters }) => {
             </div>
           ) : <EmptyState title="No recent activity" description="Attendance records will appear here." />}
         </div>
-        <div className="bg-white rounded-2xl border border-gray-100 p-5 lg:p-6 shadow-sm">
-          <h3 className="text-base font-semibold text-gray-900 mb-5 flex items-center gap-2"><AlertTriangle size={16} className="text-amber-500" /> At-Risk Students</h3>
+        <div className="bg-surface rounded-2xl border border-border-main p-5 lg:p-6 shadow-sm">
+          <h3 className="text-base font-semibold text-text-main mb-5 flex items-center gap-2"><AlertTriangle size={16} className="text-amber-500" /> At-Risk Students</h3>
           {s?.at_risk_students && s.at_risk_students.length > 0 ? (
             <Table dataSource={s.at_risk_students} rowKey="user_id" pagination={false} size="small" columns={[{ title: "Student", dataIndex: "user_name" }, { title: "Present", dataIndex: "present" }, { title: "%", dataIndex: "percentage", render: (v: number) => <Tag color={v < 75 ? "red" : "orange"}>{v}%</Tag> }]} />
           ) : <EmptyState title="No at-risk students" description="No at-risk (no classes in range - select wider dates or end a session)." />}
@@ -236,14 +236,14 @@ const StudentDashboard = ({ filters }: { filters: DashboardFilters }) => {
         <StatsCard title="Absent" value={s?.absent ?? 0} icon={<UserX size={20} />} color="from-rose-500 to-pink-600" />
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-gray-100 p-5 lg:p-6 shadow-sm">
-          <h3 className="text-base font-semibold text-gray-900 mb-5">My Trend (last 7 days)</h3>
+        <div className="bg-surface rounded-2xl border border-border-main p-5 lg:p-6 shadow-sm">
+          <h3 className="text-base font-semibold text-text-main mb-5">My Trend (last 7 days)</h3>
           <TrendsChart data={(s as any)?.attendance_by_day ?? []} />
         </div>
-        <div className="bg-white rounded-2xl border border-gray-100 p-5 lg:p-6 shadow-sm">
-          <h3 className="text-base font-semibold text-gray-900 mb-5 flex items-center gap-2"><Shield size={16} className="text-gray-300" /> Attendance Rate</h3>
+        <div className="bg-surface rounded-2xl border border-border-main p-5 lg:p-6 shadow-sm">
+          <h3 className="text-base font-semibold text-text-main mb-5 flex items-center gap-2"><Shield size={16} className="text-text-muted" /> Attendance Rate</h3>
           <div className="text-4xl font-bold text-indigo-600">{s?.attendance_percentage != null ? `${s.attendance_percentage}%` : "—"}</div>
-          <p className="text-sm text-gray-400 mt-2">Late counted as present</p>
+          <p className="text-sm text-text-muted mt-2">Late counted as present</p>
         </div>
       </div>
     </>

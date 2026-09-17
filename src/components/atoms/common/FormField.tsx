@@ -9,7 +9,7 @@ interface FormFieldProps {
 
 const FormField = ({ label, children, error, htmlFor }: FormFieldProps) => (
   <div>
-    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-text-main dark:text-text-muted">
       {label}
     </label>
     {children}

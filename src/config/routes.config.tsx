@@ -1,7 +1,7 @@
 import { lazy } from 'react';
 import {
   LayoutDashboard, CalendarCheck, Camera, History,
-  Users, Shield, BookOpen, GraduationCap, Puzzle, Key, BookText, Mail, FileText, Send,
+  Users, Shield, BookOpen, GraduationCap, Puzzle, Key, BookText, Mail, FileText, Send, CalendarDays, Bell,
 } from 'lucide-react';
 import type { RouteDefinition } from '@/types/route.types';
 
@@ -26,6 +26,8 @@ const StudentLeavePage = lazy(() => import('@/components/pages/Leave/StudentLeav
 const TeacherLeavePage = lazy(() => import('@/components/pages/Leave/TeacherLeavePage'));
 const ChangePasswordPage = lazy(() => import('@/components/pages/Account/ChangePasswordPage'));
 const ProfilePage = lazy(() => import('@/components/pages/Account/ProfilePage'));
+const HolidaysPage = lazy(() => import('@/components/pages/Admin/Holidays/HolidaysPage'));
+const NotificationsPage = lazy(() => import('@/components/pages/Notifications/NotificationsPage'));
 
 export const publicRoutes: RouteDefinition[] = [
   {
@@ -80,6 +82,11 @@ export const protectedRoutes: RouteDefinition[] = [
     path: 'notice',
     element: NoticePage,
     meta: { label: 'Send Notice', icon: <Send size={18} />, roles: ['teacher', 'admin'] },
+  },
+  {
+    path: 'notifications',
+    element: NotificationsPage,
+    meta: { label: 'Notifications', icon: <Bell size={18} />, hideInMenu: true },
   },
   {
     path: 'change-password',
@@ -138,6 +145,11 @@ export const protectedRoutes: RouteDefinition[] = [
         path: 'admin/email-templates',
         element: EmailTemplatesPage,
         meta: { label: 'Email Templates', icon: <FileText size={18} />, roles: ['admin'] },
+      },
+      {
+        path: 'admin/holidays',
+        element: HolidaysPage,
+        meta: { label: 'Academic Calendar', icon: <CalendarDays size={18} />, roles: ['admin'] },
       },
     ],
   },

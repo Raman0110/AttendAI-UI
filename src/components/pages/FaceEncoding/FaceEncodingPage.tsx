@@ -114,7 +114,7 @@ const FaceEncodingPage = () => {
       key: "user_name",
       sortable: true,
       render: (v: string | null) => (
-        <span className="text-sm font-medium text-gray-700">{v || "Unknown"}</span>
+        <span className="text-sm font-medium text-text-main">{v || "Unknown"}</span>
       ),
     },
     {
@@ -174,7 +174,7 @@ const FaceEncodingPage = () => {
       )}
 
       {selectedUserId && isLoading && (
-        <div className="text-center py-12 text-gray-400">Loading...</div>
+        <div className="text-center py-12 text-text-muted">Loading...</div>
       )}
 
       {selectedUserId && !isLoading && encodings.length === 0 && (
@@ -185,10 +185,10 @@ const FaceEncodingPage = () => {
       )}
 
       {selectedUserId && !isLoading && encodings.length > 0 && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="px-6 py-3 border-b border-gray-50 bg-gray-50/50">
-            <p className="text-sm text-gray-500">
-              <strong className="text-gray-700">{encodings.length}</strong> encodings for {selectedUser?.full_name || selectedUser?.username}. More angles = better recognition.
+        <div className="bg-surface rounded-2xl border border-border-main shadow-sm overflow-hidden">
+          <div className="px-6 py-3 border-b border-gray-50 bg-bg-app/50">
+            <p className="text-sm text-text-muted">
+              <strong className="text-text-main">{encodings.length}</strong> encodings for {selectedUser?.full_name || selectedUser?.username}. More angles = better recognition.
             </p>
           </div>
           <Table<FaceEncoding> columns={columns} data={encodings} rowKey="id" />
@@ -213,9 +213,9 @@ const FaceEncodingPage = () => {
                 ) : i === currentIndex ? (
                   <Camera size={16} className="text-indigo-500" />
                 ) : (
-                  <Circle size={16} className="text-gray-300" />
+                  <Circle size={16} className="text-text-muted" />
                 )}
-                <span className={a.done ? "text-emerald-600 font-medium" : i === currentIndex ? "text-indigo-600 font-medium" : "text-gray-400"}>
+                <span className={a.done ? "text-emerald-600 font-medium" : i === currentIndex ? "text-indigo-600 font-medium" : "text-text-muted"}>
                   {a.label}
                 </span>
                 {i < angles.length - 1 && <span className="text-gray-200 mx-0.5">—</span>}
@@ -228,15 +228,15 @@ const FaceEncodingPage = () => {
               <div className="w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center mx-auto">
                 <CheckCircle2 size={28} className="text-emerald-600" />
               </div>
-              <p className="text-lg font-semibold text-gray-800">All angles captured!</p>
-              <p className="text-sm text-gray-400">
+              <p className="text-lg font-semibold text-text-main">All angles captured!</p>
+              <p className="text-sm text-text-muted">
                 {selectedUser?.full_name || selectedUser?.username} is registered from {angles.length} angles.
               </p>
               <FormButton variant="primary" onClick={handleClose}>Done</FormButton>
             </div>
           ) : (
             <>
-              <div className="rounded-xl overflow-hidden border border-gray-200 bg-gray-900">
+              <div className="rounded-xl overflow-hidden border border-border-main bg-gray-900">
                 <Webcam
                   ref={webcamRef}
                   screenshotFormat="image/jpeg"
@@ -246,8 +246,8 @@ const FaceEncodingPage = () => {
               </div>
 
               <div className="text-center">
-                <p className="text-sm font-medium text-gray-700">{currentAngle.instruction}</p>
-                <p className="text-xs text-gray-400 mt-1">{doneCount} / {angles.length} captured</p>
+                <p className="text-sm font-medium text-text-main">{currentAngle.instruction}</p>
+                <p className="text-xs text-text-muted mt-1">{doneCount} / {angles.length} captured</p>
               </div>
 
               <FormButton

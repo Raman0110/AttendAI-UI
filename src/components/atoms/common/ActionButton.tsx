@@ -8,9 +8,9 @@ interface ActionButtonProps {
 }
 
 const variantStyles = {
-  edit: "text-gray-400 hover:text-indigo-600 hover:bg-indigo-50",
-  delete: "text-gray-400 hover:text-red-600 hover:bg-red-50",
-  assign: "text-gray-400 hover:text-cyan-600 hover:bg-cyan-50",
+  edit: "text-text-muted hover:text-indigo-600 hover:bg-indigo-50",
+  delete: "text-text-muted hover:text-red-600 hover:bg-red-50",
+  assign: "text-text-muted hover:text-cyan-600 hover:bg-cyan-50",
 };
 
 const ActionButton = ({ icon, onClick, title, variant = "edit" }: ActionButtonProps) => (

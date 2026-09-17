@@ -45,7 +45,7 @@ const LoginPage = () => {
           <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-teal-500/18 to-transparent" />
 
           <div className="relative flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-white/10">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-surface/10">
               <ScanFace size={21} />
             </div>
             <div>
@@ -75,18 +75,14 @@ const LoginPage = () => {
             </div>
           </div>
 
-          <div className="relative h-36 overflow-hidden rounded-lg border border-white/10 bg-white/[0.04]">
-            <div className="grid h-full grid-cols-6 gap-px bg-white/10">
+          <div className="relative h-36 overflow-hidden rounded-lg border border-white/10 bg-surface/[0.04]">
+            <div className="grid h-full grid-cols-6 gap-px bg-surface/10">
               {Array.from({ length: 18 }).map((_, index) => (
                 <div
                   key={index}
                   className={`bg-slate-950/90 ${index % 5 === 0 ? "bg-teal-400/20" : ""} ${index % 7 === 0 ? "bg-amber-300/15" : ""}`}
                 />
               ))}
-            </div>
-            <div className="absolute left-6 top-6">
-              <p className="text-xs uppercase tracking-[0.22em] text-slate-500">Today</p>
-              <p className="mt-2 text-3xl font-semibold">342 checked in</p>
             </div>
           </div>
         </section>
@@ -119,7 +115,7 @@ const LoginPage = () => {
                   <input
                     id="username"
                     {...register("username")}
-                    className="h-12 w-full rounded-lg border border-slate-200 bg-white px-4 pl-11 text-sm text-slate-950 shadow-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-200"
+                    className="h-12 w-full rounded-lg border border-slate-200 bg-surface px-4 pl-11 text-sm text-slate-950 shadow-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-200"
                     placeholder="e.g. admin"
                     autoComplete="username"
                   />
@@ -137,7 +133,7 @@ const LoginPage = () => {
                     id="password"
                     {...register("password")}
                     type={showPassword ? "text" : "password"}
-                    className="h-12 w-full rounded-lg border border-slate-200 bg-white px-4 pl-11 pr-11 text-sm text-slate-950 shadow-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-200"
+                    className="h-12 w-full rounded-lg border border-slate-200 bg-surface px-4 pl-11 pr-11 text-sm text-slate-950 shadow-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-200"
                     placeholder="Enter password"
                     autoComplete="current-password"
                   />

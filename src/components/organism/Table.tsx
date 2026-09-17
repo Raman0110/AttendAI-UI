@@ -95,30 +95,30 @@ const Table = <T extends object>({
 
   if (loading) {
     return (
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-        <div className="p-8 text-center text-sm text-gray-400">Loading...</div>
+      <div className="overflow-hidden rounded-xl border border-border-main bg-surface">
+        <div className="p-8 text-center text-sm text-text-muted">Loading...</div>
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+    <div className="overflow-hidden rounded-xl border border-border-main bg-surface">
       <div className="max-w-full overflow-x-auto">
         <table className="min-w-full">
           <thead>
-            <tr className="border-b border-gray-100">
+            <tr className="border-b border-border-main">
               {columns.map((col) => {
                 const isSorted = sortKey === col.key;
                 const SortIcon = isSorted ? (sortDir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
                 return (
                   <th
                     key={col.key}
-                    className={`px-5 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider ${col.sortable ? "cursor-pointer select-none hover:text-gray-700 transition-colors" : ""}`}
+                    className={`px-5 py-3 text-start text-xs font-medium text-text-muted uppercase tracking-wider ${col.sortable ? "cursor-pointer select-none hover:text-text-main transition-colors" : ""}`}
                     onClick={() => col.sortable && toggleSort(col.key)}
                   >
                     <span className="inline-flex items-center gap-1.5">
                       {col.title}
-                      {col.sortable && <SortIcon size={12} className={isSorted ? "text-indigo-500" : "text-gray-300"} />}
+                      {col.sortable && <SortIcon size={12} className={isSorted ? "text-indigo-500" : "text-text-muted"} />}
                     </span>
                   </th>
                 );
@@ -128,7 +128,7 @@ const Table = <T extends object>({
           <tbody className="divide-y divide-gray-100">
             {paginatedData.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="px-5 py-12 text-center text-sm text-gray-400">
+                <td colSpan={columns.length} className="px-5 py-12 text-center text-sm text-text-muted">
                   No data
                 </td>
               </tr>
@@ -137,11 +137,11 @@ const Table = <T extends object>({
                 const recordAny = record as Record<string, unknown>;
                 const key = (recordAny[rowKey] as string) ?? rowIndex;
                 return (
-                  <tr key={key} className="hover:bg-gray-50 transition-colors">
+                  <tr key={key} className="hover:bg-bg-app transition-colors">
                     {columns.map((col) => {
                       const value = col.dataIndex ? recordAny[col.dataIndex] : undefined;
                       return (
-                        <td key={col.key} className="px-5 py-4 text-sm text-gray-500">
+                        <td key={col.key} className="px-5 py-4 text-sm text-text-muted">
                           {col.render ? col.render(value, record, rowIndex) : (value as React.ReactNode) ?? "-"}
                         </td>
                       );
@@ -154,8 +154,8 @@ const Table = <T extends object>({
         </table>
       </div>
       {!hidePagination && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 border-t border-gray-100">
-          <span className="text-xs text-gray-400">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 border-t border-border-main">
+          <span className="text-xs text-text-muted">
             {showTotal ? showTotal(effectiveTotal) : `Page ${currentPage} of ${totalPages} • Total ${effectiveTotal}`}
           </span>
           <div className="flex items-center gap-2 ml-auto">
@@ -163,7 +163,7 @@ const Table = <T extends object>({
               <select
                 value={currentPageSize}
                 onChange={(e) => handlePageSizeChange(Number(e.target.value))}
-                className="px-2 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 bg-white hover:border-gray-300 focus:outline-none focus:border-indigo-400"
+                className="px-2 py-1.5 rounded-lg border border-border-main text-xs font-medium text-text-muted bg-surface hover:border-border-main focus:outline-none focus:border-indigo-400"
               >
                 {pageSizeOptions.map((opt) => (
                   <option key={opt} value={Number(opt)}>
@@ -176,7 +176,7 @@ const Table = <T extends object>({
               <button
                 onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
                 disabled={currentPage <= 1}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-text-muted hover:bg-gray-100 hover:text-text-main disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               >
                 <ChevronLeft size={14} />
                 Previous
@@ -192,7 +192,7 @@ const Table = <T extends object>({
                     key={p}
                     onClick={() => handlePageChange(p)}
                     className={`w-7 h-7 rounded-lg text-xs font-medium transition-colors ${
-                      p === currentPage ? "bg-indigo-50 text-indigo-600" : "text-gray-500 hover:bg-gray-100"
+                      p === currentPage ? "bg-indigo-50 text-indigo-600" : "text-text-muted hover:bg-gray-100"
                     }`}
                   >
                     {p}
@@ -202,7 +202,7 @@ const Table = <T extends object>({
               <button
                 onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
                 disabled={currentPage >= totalPages}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-text-muted hover:bg-gray-100 hover:text-text-main disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               >
                 Next
                 <ChevronRight size={14} />

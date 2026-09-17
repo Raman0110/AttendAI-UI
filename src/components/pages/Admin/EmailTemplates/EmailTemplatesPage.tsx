@@ -78,7 +78,6 @@ const EmailTemplatesPage = () => {
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   const [sendOpen, setSendOpen] = useState(false);
-  const [sending, setSending] = useState(false);
   const [sendMode, setSendMode] = useState<"template" | "direct">("template");
   const [noticeSubject, setNoticeSubject] = useState("");
   const [noticeBody, setNoticeBody] = useState("");
@@ -192,7 +191,6 @@ const EmailTemplatesPage = () => {
       semester_id: sendScope === "semester" ? sendSemester : undefined,
       user_ids: sendScope === "custom" ? sendUserIds : undefined,
     };
-    setSending(true);
     try {
       const res =
         sendMode === "template"
@@ -208,8 +206,6 @@ const EmailTemplatesPage = () => {
       }
     } catch (error) {
       notifyError(getErrorMessage(error));
-    } finally {
-      setSending(false);
     }
   };
 
@@ -224,7 +220,7 @@ const EmailTemplatesPage = () => {
           <div className="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
             <FileText size={15} />
           </div>
-          <span className="text-sm font-medium text-gray-700">{name}</span>
+          <span className="text-sm font-medium text-text-main">{name}</span>
         </div>
       ),
     },
@@ -243,7 +239,7 @@ const EmailTemplatesPage = () => {
       title: "Subject",
       dataIndex: "subject",
       key: "subject",
-      render: (s: string) => <span className="text-sm text-gray-500">{s}</span>,
+      render: (s: string) => <span className="text-sm text-text-muted">{s}</span>,
     },
     {
       title: "Status",
@@ -255,7 +251,7 @@ const EmailTemplatesPage = () => {
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Active
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-400 bg-gray-100 px-2.5 py-1 rounded-full">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-muted bg-gray-100 px-2.5 py-1 rounded-full">
             <span className="w-1.5 h-1.5 rounded-full bg-gray-300" /> Inactive
           </span>
         ),
@@ -265,7 +261,7 @@ const EmailTemplatesPage = () => {
       dataIndex: "updated_at",
       key: "updated_at",
       render: (v: string | null) => (
-        <span className="text-sm text-gray-400">{v ? dayjs(v).format("MMM D, YYYY") : "-"}</span>
+        <span className="text-sm text-text-muted">{v ? dayjs(v).format("MMM D, YYYY") : "-"}</span>
       ),
     },
     {
@@ -318,17 +314,17 @@ const EmailTemplatesPage = () => {
           onChange={setTypeFilter}
           options={TYPE_OPTIONS}
         />
-        <p className="text-sm text-gray-400">
+        <p className="text-sm text-text-muted">
           Auto-used by: absent (parent on absence), late (parent on late arrival), welcome (new users).
         </p>
       </div>
 
       {isLoading ? (
-        <div className="text-center py-16 text-gray-300">Loading templates...</div>
+        <div className="text-center py-16 text-text-muted">Loading templates...</div>
       ) : templates.length === 0 ? (
         <EmptyState title="No templates" description="Create your first email template to get started." />
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="bg-surface rounded-2xl border border-border-main shadow-sm overflow-hidden">
           <Table<EmailTemplate> columns={columns} data={templates} rowKey="id" pagination={false} />
         </div>
       )}
@@ -370,8 +366,8 @@ const EmailTemplatesPage = () => {
             />
           </FormField>
           <div>
-            <p className="mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-400 flex items-center gap-1.5">
-              <Braces size={14} className="text-gray-400" /> Placeholders (click to insert into body)
+            <p className="mb-1.5 text-sm font-medium text-text-main dark:text-text-muted flex items-center gap-1.5">
+              <Braces size={14} className="text-text-muted" /> Placeholders (click to insert into body)
             </p>
             <div className="flex flex-wrap gap-1.5">
               {TOKENS.map((token) => (
@@ -387,7 +383,7 @@ const EmailTemplatesPage = () => {
             </div>
           </div>
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm text-gray-600">
+            <div className="flex items-center gap-2 text-sm text-text-muted">
               <Switch
                 checked={draft.is_active}
                 onChange={(c) => setDraft((d) => ({ ...d, is_active: c }))}
@@ -487,7 +483,7 @@ const EmailTemplatesPage = () => {
               />
             </FormField>
           )}
-          <FormButton variant="primary" block icon={<Send size={16} />} onClick={handleSend} loading={sending}>
+          <FormButton variant="primary" block icon={<Send size={16} />} onClick={handleSend} loading={sendTemplate.isPending || sendNotice.isPending}>
             Send Email
           </FormButton>
         </div>

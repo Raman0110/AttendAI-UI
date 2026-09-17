@@ -64,9 +64,9 @@ const PermissionsPage = () => {
   };
 
   const columns = [
-    { title: "Name", dataIndex: "name", key: "name", sortable: true, render: (v: string) => <span className="font-medium text-gray-800">{v}</span> },
-    { title: "Description", dataIndex: "description", key: "description", sortable: true, render: (v: string | null) => v || <span className="text-gray-300">-</span> },
-    { title: "Created", dataIndex: "created_at", key: "created_at", render: (v: string) => <span className="text-sm text-gray-400">{formatDateTime(v)}</span> },
+    { title: "Name", dataIndex: "name", key: "name", sortable: true, render: (v: string) => <span className="font-medium text-text-main">{v}</span> },
+    { title: "Description", dataIndex: "description", key: "description", sortable: true, render: (v: string | null) => v || <span className="text-text-muted">-</span> },
+    { title: "Created", dataIndex: "created_at", key: "created_at", render: (v: string) => <span className="text-sm text-text-muted">{formatDateTime(v)}</span> },
     { title: "", key: "actions", render: (_: unknown, r: Permission) => (
       <div className="flex gap-1 justify-end">
         <ActionButton icon={<Edit2 size={14} />} onClick={() => openEditModal(r)} title="Edit" variant="edit" />
@@ -83,7 +83,7 @@ const PermissionsPage = () => {
       {!isLoading && permissions.length === 0 ? (
         <EmptyState title="No permissions" />
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="bg-surface rounded-2xl border border-border-main shadow-sm overflow-hidden">
           <Table columns={columns} data={permissions} loading={isLoading} rowKey="id" />
         </div>
       )}

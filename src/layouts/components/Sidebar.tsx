@@ -38,8 +38,8 @@ const SidebarItem: React.FC<{ item: NavItem; isCollapsed: boolean; depth?: numbe
   const hasChildren = item.children && item.children.length > 0;
 
   const baseClass = `w-full flex items-center py-2.5 rounded-xl text-xs font-bold transition-all duration-200 border cursor-pointer select-none`;
-  const activeClass = `bg-white/20 border-white/30 text-white shadow-sm`;
-  const inactiveClass = `bg-transparent border-transparent text-white/70 hover:bg-white/10 hover:text-white`;
+  const activeClass = `bg-surface/20 border-white/30 text-white shadow-sm`;
+  const inactiveClass = `bg-transparent border-transparent text-white/70 hover:bg-surface/10 hover:text-white`;
 
   const layoutAlignment = isCollapsed ? 'justify-center px-0' : 'justify-between px-3';
   const innerGapAlignment = isCollapsed ? 'justify-center' : 'gap-3';
@@ -131,7 +131,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed }) => {
   return (
     <aside className={`h-full shadow-sm bg-sidebar-bg border-r border-sidebar-bg/20 flex flex-col z-20 transition-all duration-300 ease-in-out select-none shrink-0 ${isCollapsed ? 'w-16 min-w-16 max-w-16' : 'w-60 min-w-[15rem] max-w-[15rem]'}`}>
       <div className="h-16 shrink-0 border-b border-white/10 shadow-sm flex items-center justify-center px-2 overflow-hidden">
-        <div className="font-bold text-lg bg-white/20 p-2 text-white w-full text-center rounded-lg">
+        <div className="font-bold text-lg bg-surface/20 p-2 text-white w-full text-center rounded-lg">
           {isCollapsed ? 'A' : 'AttendAI'}
         </div>
       </div>

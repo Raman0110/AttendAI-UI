@@ -115,7 +115,7 @@ const AttendanceHistoryPage = () => {
       sortable: true,
       render: (name: string | null, record: AttendanceSummaryStudent) => (
         <button
-          className="flex items-center gap-2.5 text-sm font-medium text-gray-700 hover:text-indigo-600 cursor-pointer"
+          className="flex items-center gap-2.5 text-sm font-medium text-text-main hover:text-indigo-600 cursor-pointer"
           onClick={() => setExpandedUser(expandedUser === record.user_id ? null : record.user_id)}
         >
           <div className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center text-[10px] font-bold text-indigo-700">
@@ -130,7 +130,7 @@ const AttendanceHistoryPage = () => {
       dataIndex: "total_days",
       key: "total_days",
       sortable: true,
-      render: (v: number) => <span className="text-sm text-gray-700 font-medium">{v}</span>,
+      render: (v: number) => <span className="text-sm text-text-main font-medium">{v}</span>,
     },
     {
       title: "Present",
@@ -222,20 +222,20 @@ const AttendanceHistoryPage = () => {
       {!canLoad ? (
         <EmptyState title="Select Filters" description="Choose program, semester, subject, and date range to view attendance history." />
       ) : isLoading ? (
-        <div className="text-center py-16 text-gray-300">Loading attendance history...</div>
+        <div className="text-center py-16 text-text-muted">Loading attendance history...</div>
       ) : summary && summary.students.length === 0 ? (
         <EmptyState title="No Data" description="No attendance records found for the selected filters." />
       ) : summary ? (
         <div>
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-4">
-            <div className="flex items-center gap-6 text-sm text-gray-500">
-              <span><strong className="text-gray-800">{summary.program_name || "—"}</strong> &middot; {summary.semester_name || "—"} &middot; {summary.subject_name || "—"}</span>
+          <div className="bg-surface rounded-2xl border border-border-main shadow-sm p-4 mb-4">
+            <div className="flex items-center gap-6 text-sm text-text-muted">
+              <span><strong className="text-text-main">{summary.program_name || "—"}</strong> &middot; {summary.semester_name || "—"} &middot; {summary.subject_name || "—"}</span>
               <span><CalendarRange size={14} className="inline" /> {summary.start_date} to {summary.end_date}</span>
               <span><Users size={14} className="inline" /> {summary.students.length} students</span>
               <span><BookOpen size={14} className="inline" /> {summary.total_class_days} class days</span>
             </div>
           </div>
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="bg-surface rounded-2xl border border-border-main shadow-sm overflow-hidden">
             <Table<AttendanceSummaryStudent> columns={columns} data={summary.students} rowKey="user_id" pagination={false} />
           </div>
         </div>
@@ -245,7 +245,7 @@ const AttendanceHistoryPage = () => {
         <div className="space-y-4 py-2">
           <div className="flex items-end gap-3">
             <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
+              <label className="block text-sm font-medium text-text-main mb-1">Date</label>
               <DatePicker
                 className="w-full"
                 value={sessionDate ? dayjs(sessionDate) : null}
@@ -253,9 +253,9 @@ const AttendanceHistoryPage = () => {
               />
             </div>
             <div className="flex-[2]">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Topic</label>
+              <label className="block text-sm font-medium text-text-main mb-1">Topic</label>
               <input
-                className="w-full border border-gray-200 rounded-xl px-3 py-1.5 text-sm outline-none focus:border-indigo-400"
+                className="w-full border border-border-main rounded-xl px-3 py-1.5 text-sm outline-none focus:border-indigo-400"
                 value={sessionTopic}
                 onChange={(e) => setSessionTopic(e.target.value)}
                 placeholder="e.g. Chapter 5: Linear Algebra"
@@ -268,13 +268,13 @@ const AttendanceHistoryPage = () => {
 
           <div className="max-h-64 overflow-y-auto space-y-2">
             {sessions.length === 0 ? (
-              <p className="text-sm text-gray-400 text-center py-4">No sessions created yet.</p>
+              <p className="text-sm text-text-muted text-center py-4">No sessions created yet.</p>
             ) : (
               sessions.map((s) => (
-                <div key={s.id} className="flex items-center justify-between px-3 py-2 bg-gray-50 rounded-xl text-sm">
+                <div key={s.id} className="flex items-center justify-between px-3 py-2 bg-bg-app rounded-xl text-sm">
                   <div className="flex items-center gap-3">
-                    <span className="text-gray-700 font-medium">{s.date}</span>
-                    {s.topic && <span className="text-gray-400">{s.topic}</span>}
+                    <span className="text-text-main font-medium">{s.date}</span>
+                    {s.topic && <span className="text-text-muted">{s.topic}</span>}
                   </div>
                   <button
                     className="text-red-400 hover:text-red-600 text-xs font-medium"

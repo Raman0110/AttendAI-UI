@@ -57,7 +57,6 @@ const NoticePage = () => {
   const [semester, setSemester] = useState<string | undefined>(undefined);
   const [userIds, setUserIds] = useState<string[]>([]);
   const [classKeys, setClassKeys] = useState<string[]>([]);
-  const [sending, setSending] = useState(false);
 
   const handleSend = async () => {
     if (!subject.trim() || !body.trim()) {
@@ -98,7 +97,6 @@ const NoticePage = () => {
       };
     }
 
-    setSending(true);
     try {
       const res = await sendNotice.mutateAsync({ subject: subject.trim(), body, recipients });
       const { sent, failed, skipped, errors } = res.data;
@@ -113,8 +111,6 @@ const NoticePage = () => {
       }
     } catch (error) {
       notifyError(getErrorMessage(error));
-    } finally {
-      setSending(false);
     }
   };
 
@@ -122,7 +118,7 @@ const NoticePage = () => {
     <div>
       <PageHeader title="Send Notice" subtitle="Email a notice to students. Composed directly, no template needed." />
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 max-w-3xl">
+      <div className="bg-surface rounded-2xl border border-border-main shadow-sm p-6 max-w-3xl">
         <div className="space-y-4">
           <FormField label="Subject">
             <Input
@@ -155,7 +151,7 @@ const NoticePage = () => {
                 onChange={setClassKeys}
                 options={teacherClasses.map((c) => ({ label: c.label, value: c.key }))}
               />
-              <p className="text-xs text-gray-400 mt-1.5">
+              <p className="text-xs text-text-muted mt-1.5">
                 You can only send notices to classes you are assigned to.
               </p>
             </FormField>
@@ -211,7 +207,7 @@ const NoticePage = () => {
             </>
           ) : null}
 
-          <FormButton variant="primary" block icon={<Send size={16} />} onClick={handleSend} loading={sending}>
+          <FormButton variant="primary" block icon={<Send size={16} />} onClick={handleSend} loading={sendNotice.isPending}>
             Send Notice
           </FormButton>
         </div>

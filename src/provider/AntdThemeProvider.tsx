@@ -7,8 +7,8 @@ interface Props {
 }
 
 export const AntdThemeProvider: React.FC<Props> = ({ children }) => {
-  const { theme: activeTheme, tokens } = useTheme();
-  const isDark = activeTheme === 'dark';
+  const { theme: activeTheme, resolvedTheme, tokens } = useTheme() as any;
+  const isDark = (resolvedTheme ?? activeTheme) === 'dark';
 
   return (
     <ConfigProvider

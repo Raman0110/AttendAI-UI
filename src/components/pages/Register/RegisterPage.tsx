@@ -56,7 +56,7 @@ const RegisterPage = () => {
           <div className="absolute -bottom-20 -left-20 w-96 h-96 bg-indigo-500/15 rounded-full blur-3xl" />
         </div>
         <div className="relative text-center px-12 max-w-md">
-          <div className="w-20 h-20 mx-auto mb-8 rounded-2xl bg-white/10 backdrop-blur-xl border border-white/10 flex items-center justify-center shadow-2xl">
+          <div className="w-20 h-20 mx-auto mb-8 rounded-2xl bg-surface/10 backdrop-blur-xl border border-white/10 flex items-center justify-center shadow-2xl">
             <ScanFace size={40} className="text-white" />
           </div>
           <h1 className="text-4xl font-bold text-white mb-4 tracking-tight">Join AttendAI</h1>
@@ -66,11 +66,11 @@ const RegisterPage = () => {
         </div>
       </div>
 
-      <div className="flex-1 flex items-center justify-center p-6 lg:p-12 bg-white min-h-screen lg:min-h-0">
+      <div className="flex-1 flex items-center justify-center p-6 lg:p-12 bg-surface min-h-screen lg:min-h-0">
         <div className="w-full max-w-sm">
           <button
             onClick={() => navigate(ROUTES.LOGIN)}
-            className="flex items-center gap-2 text-sm text-gray-400 hover:text-gray-600 mb-8 transition-colors group"
+            className="flex items-center gap-2 text-sm text-text-muted hover:text-text-muted mb-8 transition-colors group"
           >
             <ArrowLeft size={16} className="group-hover:-translate-x-0.5 transition-transform" />
             Back to sign in
@@ -80,45 +80,45 @@ const RegisterPage = () => {
             <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center shadow-lg">
               <ScanFace size={26} className="text-white" />
             </div>
-            <h1 className="text-2xl font-bold text-gray-900">Create account</h1>
+            <h1 className="text-2xl font-bold text-text-main">Create account</h1>
           </div>
 
           <div className="hidden lg:block mb-8">
-            <h2 className="text-2xl font-bold text-gray-900 tracking-tight">Create account</h2>
-            <p className="text-sm text-gray-400 mt-1.5">Join AttendAI today</p>
+            <h2 className="text-2xl font-bold text-text-main tracking-tight">Create account</h2>
+            <p className="text-sm text-text-muted mt-1.5">Join AttendAI today</p>
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Full Name</label>
+              <label className="block text-sm font-medium text-text-main mb-1.5">Full Name</label>
               <div className="relative">
-                <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-300" />
+                <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
                 <input
                   {...register("full_name")}
-                  className="w-full px-4 py-3 pl-10 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all bg-gray-50/50"
+                  className="w-full px-4 py-3 pl-10 border border-border-main rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all bg-bg-app/50"
                   placeholder="John Doe"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Username</label>
+              <label className="block text-sm font-medium text-text-main mb-1.5">Username</label>
               <input
                 {...register("username")}
-                className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all bg-gray-50/50"
+                className="w-full px-4 py-3 border border-border-main rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all bg-bg-app/50"
                 placeholder="johndoe"
               />
               {errors.username && <p className="text-xs text-red-500 mt-1.5 ml-1">{errors.username.message}</p>}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
+              <label className="block text-sm font-medium text-text-main mb-1.5">Email</label>
               <div className="relative">
-                <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-300" />
+                <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
                 <input
                   {...register("email")}
                   type="email"
-                  className="w-full px-4 py-3 pl-10 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all bg-gray-50/50"
+                  className="w-full px-4 py-3 pl-10 border border-border-main rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all bg-bg-app/50"
                   placeholder="john@example.com"
                 />
               </div>
@@ -126,16 +126,16 @@ const RegisterPage = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Password</label>
+              <label className="block text-sm font-medium text-text-main mb-1.5">Password</label>
               <div className="relative">
-                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-300" />
+                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
                 <input
                   {...register("password")}
                   type={showPassword ? "text" : "password"}
-                  className="w-full px-4 py-3 pl-10 pr-10 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all bg-gray-50/50"
+                  className="w-full px-4 py-3 pl-10 pr-10 border border-border-main rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all bg-bg-app/50"
                   placeholder="Min. 6 characters"
                 />
-                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-500">
+                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-muted">
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
@@ -143,13 +143,13 @@ const RegisterPage = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Confirm Password</label>
+              <label className="block text-sm font-medium text-text-main mb-1.5">Confirm Password</label>
               <div className="relative">
-                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-300" />
+                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
                 <input
                   {...register("confirm_password")}
                   type="password"
-                  className="w-full px-4 py-3 pl-10 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all bg-gray-50/50"
+                  className="w-full px-4 py-3 pl-10 border border-border-main rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all bg-bg-app/50"
                   placeholder="Repeat your password"
                 />
               </div>
@@ -166,7 +166,7 @@ const RegisterPage = () => {
             </button>
           </form>
 
-          <p className="text-center text-sm text-gray-400 mt-6">
+          <p className="text-center text-sm text-text-muted mt-6">
             Already have an account?{" "}
             <Link to={ROUTES.LOGIN} className="text-indigo-600 font-semibold hover:text-indigo-700 transition-colors">Sign in</Link>
           </p>

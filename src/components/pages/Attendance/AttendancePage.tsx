@@ -6,6 +6,7 @@ import { usePrograms } from "@/hooks/queries/usePrograms";
 import { useSemesters } from "@/hooks/queries/useSemesters";
 import { useSubjects } from "@/hooks/queries/useSubjects";
 import { useTeacherAssignments } from "@/hooks/queries/useTeacherAssignments";
+import { useHolidays } from "@/hooks/queries/useHolidays";
 import { useAuthStore } from "@/stores/authStore";
 import PageHeader from "@/components/atoms/common/PageHeader";
 import Table from "@/components/organism/Table";
@@ -58,6 +59,9 @@ const AttendancePage = () => {
   const { data: recordsRes, isLoading } = useAttendanceByDate(today, selectedProgram, selectedSemester, selectedSubject);
   const records = recordsRes?.data ?? [];
   const markAttendance = useMarkAttendance();
+  const { data: holidaysRes } = useHolidays({ program_id: selectedProgram, start_date: today, end_date: today, limit: 10 });
+  const isHolidayToday = ((holidaysRes as any)?.data?.length ?? 0) > 0;
+  const holidayTitle = isHolidayToday ? ((holidaysRes as any)?.data?.[0]?.title ?? "Holiday") : null;
   const scanBatch = useScanBatchImages();
   const startSession = useStartSession();
   const endSession = useEndSession();
@@ -220,6 +224,7 @@ const AttendancePage = () => {
 
   const startScan = async () => {
     if (!selectedProgram || !selectedSemester || !selectedSubject) return;
+    if (isHolidayToday) { notifyError(`${today} is ${holidayTitle} — attendance disabled`); return; }
     setStarting(true);
     try {
       const res = await startSession.mutateAsync({
@@ -286,6 +291,14 @@ const AttendancePage = () => {
 
   const handleMarkAttendance = async () => {
     if (!selectedUser || !markProgram || !markSemester || !markSubject) return;
+    // client-side holiday guard for mark modal program
+    if (markProgram) {
+      try {
+        const res = await import("@/api/holidays").then(m => m.getHolidaysApi({ program_id: markProgram, start_date: today, end_date: today }));
+        const list = (res as any)?.data ?? [];
+        if ((list?.length ?? 0) > 0) { notifyError(`${today} is holiday for selected program — cannot mark attendance`); return; }
+      } catch { /* ignore */ }
+    }
     setMarking(true);
     try {
       await markAttendance.mutateAsync({
@@ -332,7 +345,7 @@ const AttendancePage = () => {
             <div className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center text-[10px] font-bold text-indigo-700">
               {display.charAt(0).toUpperCase()}
             </div>
-            <span className="text-sm font-medium text-gray-700">{display}</span>
+            <span className="text-sm font-medium text-text-main">{display}</span>
           </div>
         );
       },
@@ -342,14 +355,14 @@ const AttendancePage = () => {
       dataIndex: "date",
       key: "date",
       sortable: true,
-      render: (v: string) => <span className="text-sm text-gray-600">{v}</span>,
+      render: (v: string) => <span className="text-sm text-text-muted">{v}</span>,
     },
     {
       title: "Time",
       dataIndex: "time",
       key: "time",
       sortable: true,
-      render: (v: string) => <span className="text-sm text-gray-500">{v?.slice(0, 5) || "-"}</span>,
+      render: (v: string) => <span className="text-sm text-text-muted">{v?.slice(0, 5) || "-"}</span>,
     },
     {
       title: "Status",
@@ -366,7 +379,7 @@ const AttendancePage = () => {
         v ? (
           <span className="text-sm font-medium text-emerald-600">{(v * 100).toFixed(1)}%</span>
         ) : (
-          <span className="text-sm text-gray-300">-</span>
+          <span className="text-sm text-text-muted">-</span>
         ),
     },
   ];
@@ -374,10 +387,10 @@ const AttendancePage = () => {
   if (mode === "scan") {
     return (
       <div className="flex flex-col h-[calc(100dvh-112px)]">
-        <div className="flex items-center justify-between px-6 py-3 bg-white border-b border-gray-100 flex-shrink-0">
+        <div className="flex items-center justify-between px-6 py-3 bg-surface border-b border-border-main flex-shrink-0">
           <div className="flex items-center gap-4 text-sm">
-            <span className="text-gray-500">
-              Scanned: <strong className="text-gray-800">{totalScanned}</strong>
+            <span className="text-text-muted">
+              Scanned: <strong className="text-text-main">{totalScanned}</strong>
             </span>
             <span className="text-emerald-600">
               Matched: <strong>{matched}</strong>
@@ -388,7 +401,7 @@ const AttendancePage = () => {
             <span className="text-red-500">
               Unrecognized: <strong>{unrecognized}</strong>
             </span>
-            <span className="text-gray-500">
+            <span className="text-text-muted">
               Not Enrolled: <strong>{notEnrolled}</strong>
             </span>
           </div>
@@ -413,16 +426,16 @@ const AttendancePage = () => {
               style={{ transform: "scaleX(-1)" }}
             />
             {!scanActive && (
-              <div className="absolute inset-0 flex items-center justify-center text-gray-300 bg-black/30">
+              <div className="absolute inset-0 flex items-center justify-center text-text-muted bg-black/30">
                 Scan stopped
               </div>
             )}
           </div>
 
-          <div className="w-72 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-y-auto flex-shrink-0 max-h-full p-4">
-            <h3 className="text-sm font-semibold text-gray-800 mb-3">Results</h3>
+          <div className="w-72 bg-surface rounded-2xl border border-border-main shadow-sm overflow-y-auto flex-shrink-0 max-h-full p-4">
+            <h3 className="text-sm font-semibold text-text-main mb-3">Results</h3>
             {totalScanned === 0 ? (
-              <p className="text-sm text-gray-400">Waiting for faces...</p>
+              <p className="text-sm text-text-muted">Waiting for faces...</p>
             ) : (
               <div className="space-y-2">
                 {cumulativeResults.slice().reverse().map((r, i) => (
@@ -434,7 +447,7 @@ const AttendancePage = () => {
                         : r.status === "already_marked"
                         ? "bg-yellow-50 text-yellow-700"
                         : r.status === "not_enrolled"
-                        ? "bg-gray-50 text-gray-600"
+                        ? "bg-bg-app text-text-muted"
                         : "bg-red-50 text-red-600"
                     }`}
                   >
@@ -446,7 +459,7 @@ const AttendancePage = () => {
                       {r.user_name || "Unknown"}
                     </span>
                     {r.status === "not_enrolled" && (
-                      <span className="text-[10px] text-gray-400 ml-auto whitespace-nowrap">not in this class</span>
+                      <span className="text-[10px] text-text-muted ml-auto whitespace-nowrap">not in this class</span>
                     )}
                     {r.confidence && (
                       <span className="text-[11px] opacity-70">
@@ -470,10 +483,10 @@ const AttendancePage = () => {
         subtitle={`Records for ${today}`}
         extra={
           <div className="flex gap-3">
-            <FormButton variant="primary" icon={<Plus size={16} />} onClick={openMarkModal}>
+            <FormButton variant="primary" icon={<Plus size={16} />} onClick={openMarkModal} disabled={isHolidayToday} title={isHolidayToday ? `${today} is ${holidayTitle} — attendance disabled` : undefined}>
               Mark Attendance
             </FormButton>
-            <FormButton variant="outline" icon={<ScanLine size={16} />} onClick={startScan} disabled={!selectedSubject || starting} loading={starting}>
+            <FormButton variant="outline" icon={<ScanLine size={16} />} onClick={startScan} disabled={!selectedSubject || starting || isHolidayToday} loading={starting} title={isHolidayToday ? `${today} is ${holidayTitle} — attendance disabled` : undefined}>
               {starting ? "Starting..." : "Start Scan"}
             </FormButton>
           </div>
@@ -507,14 +520,17 @@ const AttendancePage = () => {
         />
       </div>
 
+      {isHolidayToday && selectedProgram && selectedSemester && selectedSubject ? (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4 text-sm text-amber-800">Today ({today}) is <strong>{holidayTitle}</strong> for this program — attendance is disabled. Remove the holiday in Academic Calendar to allow marking.</div>
+      ) : null}
       {!selectedProgram || !selectedSemester || !selectedSubject ? (
         <EmptyState title="Select Program, Semester & Subject" description="Choose a program, semester, and subject above to view attendance records." />
       ) : isLoading ? (
-        <div className="text-center py-16 text-gray-300">Loading attendance records...</div>
+        <div className="text-center py-16 text-text-muted">Loading attendance records...</div>
       ) : records.length === 0 ? (
         <EmptyState title="No records today" description="No attendance has been marked for today." />
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="bg-surface rounded-2xl border border-border-main shadow-sm overflow-hidden">
           <Table<AttendanceRecord> columns={columns} data={records} rowKey="id" pagination={false} />
         </div>
       )}
@@ -523,7 +539,7 @@ const AttendancePage = () => {
         <div className="space-y-4 py-2">
           <div className="space-y-3">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Program</label>
+              <label className="block text-sm font-medium text-text-main mb-1.5">Program</label>
               <Select
                 className="w-full"
                 placeholder="Program"
@@ -533,7 +549,7 @@ const AttendancePage = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Semester</label>
+              <label className="block text-sm font-medium text-text-main mb-1.5">Semester</label>
               <Select
                 className="w-full"
                 placeholder="Semester"
@@ -543,7 +559,7 @@ const AttendancePage = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Subject</label>
+              <label className="block text-sm font-medium text-text-main mb-1.5">Subject</label>
               <Select
                 className="w-full"
                 placeholder="Subject"
@@ -554,7 +570,7 @@ const AttendancePage = () => {
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Select User</label>
+            <label className="block text-sm font-medium text-text-main mb-1.5">Select User</label>
             <Select
               className="w-full"
               placeholder="Choose a user"
@@ -570,7 +586,7 @@ const AttendancePage = () => {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Status</label>
+            <label className="block text-sm font-medium text-text-main mb-1.5">Status</label>
             <Select
               className="w-full"
               value={markStatus}
@@ -582,8 +598,8 @@ const AttendancePage = () => {
               ]}
             />
           </div>
-          <div className="flex items-center gap-2 text-sm text-gray-400 bg-gray-50 rounded-xl px-4 py-3">
-            <Calendar size={14} className="text-gray-300" />
+          <div className="flex items-center gap-2 text-sm text-text-muted bg-bg-app rounded-xl px-4 py-3">
+            <Calendar size={14} className="text-text-muted" />
             <span>{today}</span>
           </div>
           <FormButton

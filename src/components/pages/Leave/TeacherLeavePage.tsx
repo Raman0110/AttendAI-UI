@@ -42,12 +42,12 @@ const TeacherLeavePage = () => {
       <PageHeader title="Leave Requests" subtitle="Approve/reject leaves for your assigned subjects (any one teacher of that subject can approve)" />
       <Tabs activeKey={activeTab} onChange={setActiveTab} items={[{ key: "pending", label: "Pending" }, { key: "approved", label: "Approved" }, { key: "rejected", label: "Rejected" }, { key: "all", label: "All" }]} />
       {leaves.length === 0 && !isLoading ? <EmptyState title={`No ${activeTab} leaves`} description={activeTab === "pending" ? "All caught up." : `No ${activeTab} leaves.`} /> : (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="bg-surface rounded-2xl border border-border-main shadow-sm overflow-hidden">
           <Table columns={columns as any} data={leaves} loading={isLoading} rowKey="id" pagination={{ pageSize: 10, showSizeChanger: true, pageSizeOptions: ["10","20","50"] } as any} />
         </div>
       )}
       <Modal title="Reject Leave" open={!!rejectId} onCancel={() => { setRejectId(null); setRemarks(""); }} footer={null}>
-        <p className="text-sm text-gray-500 mb-3">Please provide reason for rejection (required).</p>
+        <p className="text-sm text-text-muted mb-3">Please provide reason for rejection (required).</p>
         <Input.TextArea value={remarks} onChange={(e) => setRemarks(e.target.value)} rows={3} maxLength={500} placeholder="e.g. Insufficient documentation" />
         <div className="flex justify-end gap-2 mt-4">
           <FormButton variant="outline" onClick={() => { setRejectId(null); setRemarks(""); }}>Cancel</FormButton>

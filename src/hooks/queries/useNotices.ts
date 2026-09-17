@@ -5,5 +5,6 @@ import type { SendNoticeRequest } from "@/types/notice";
 export function useSendNotice() {
   return useMutation({
     mutationFn: (payload: SendNoticeRequest) => sendNoticeApi(payload),
+    retry: 0,
   });
 }

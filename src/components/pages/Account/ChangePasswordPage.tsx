@@ -43,7 +43,7 @@ const ChangePasswordPage = () => {
     <div>
       <PageHeader title="Change Password" subtitle="Update your account password" />
       <div className="max-w-lg">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 bg-surface rounded-2xl border border-border-main shadow-sm p-6">
           <FormField label="Current Password" error={errors.current_password?.message}>
             <Controller
               name="current_password"

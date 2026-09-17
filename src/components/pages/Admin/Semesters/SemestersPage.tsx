@@ -66,10 +66,10 @@ const SemestersPage = () => {
 
   const columns = [
     { title: "Code", dataIndex: "code", key: "code", sortable: true, render: (v: string) => <span className="font-semibold text-indigo-600 text-xs uppercase">{v}</span> },
-    { title: "Name", dataIndex: "name", key: "name", sortable: true, render: (v: string) => <span className="font-medium text-gray-800">{v}</span> },
-    { title: "Description", dataIndex: "description", key: "description", render: (v: string | null) => v || <span className="text-gray-300">-</span> },
+    { title: "Name", dataIndex: "name", key: "name", sortable: true, render: (v: string) => <span className="font-medium text-text-main">{v}</span> },
+    { title: "Description", dataIndex: "description", key: "description", render: (v: string | null) => v || <span className="text-text-muted">-</span> },
     { title: "Active", key: "is_active", dataIndex: "is_active", render: (v: boolean) => <StatusTag status={v ? "active" : "inactive"} /> },
-    { title: "Created", dataIndex: "created_at", key: "created_at", render: (v: string) => <span className="text-sm text-gray-400">{formatDateTime(v)}</span> },
+    { title: "Created", dataIndex: "created_at", key: "created_at", render: (v: string) => <span className="text-sm text-text-muted">{formatDateTime(v)}</span> },
     { title: "", key: "actions", render: (_: unknown, r: Semester) => (
       <div className="flex gap-1 justify-end">
         <ActionButton icon={<Edit2 size={14} />} onClick={() => openEditModal(r)} title="Edit" variant="edit" />
@@ -86,7 +86,7 @@ const SemestersPage = () => {
       {!isLoading && semesters.length === 0 ? (
         <EmptyState title="No semesters" />
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="bg-surface rounded-2xl border border-border-main shadow-sm overflow-hidden">
           <Table columns={columns} data={semesters} loading={isLoading} rowKey="id" />
         </div>
       )}
@@ -102,7 +102,7 @@ const SemestersPage = () => {
             <Controller name="description" control={control} render={({ field }) => <Input {...field} placeholder="Optional description" />} />
           </FormField>
           <div className="flex items-center gap-3">
-            <label className="text-sm font-medium text-gray-700">Active</label>
+            <label className="text-sm font-medium text-text-main">Active</label>
             <Controller name="is_active" control={control} render={({ field: { value, onChange } }) => (
               <Switch checked={value} onChange={onChange} />
             )} />

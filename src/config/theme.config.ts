@@ -9,9 +9,10 @@ export interface ThemeTokens {
   border: string;
 }
 
-export type ThemeName = 'light' | 'dark';
+export type ThemeName = 'light' | 'dark' | 'system';
+export type ResolvedTheme = 'light' | 'dark';
 
-export const THEME_PRESETS: Record<ThemeName, ThemeTokens> = {
+export const THEME_PRESETS: Record<ResolvedTheme, ThemeTokens> = {
   light: {
     background: '#f1f5f9',
     sidebarBg: '#1e293b',
@@ -24,7 +25,7 @@ export const THEME_PRESETS: Record<ThemeName, ThemeTokens> = {
   },
   dark: {
     background: '#0f172a',
-    sidebarBg: '#1e293b',
+    sidebarBg: '#020617',
     surface: '#1e293b',
     textPrimary: '#f8fafc',
     textMuted: '#94a3b8',

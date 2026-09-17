@@ -5,6 +5,27 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AttendAI — Face Recognition Attendance</title>
+    <script>
+      (function() {
+        try {
+          var t = localStorage.getItem('attendai-theme') || 'light';
+          var r = t === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t;
+          document.documentElement.setAttribute('data-theme', r);
+          if (r === 'dark') document.documentElement.classList.add('dark');
+          else document.documentElement.classList.remove('dark');
+          var s = r === 'dark' ? {bg:'#0f172a',sb:'#020617',sf:'#1e293b',tp:'#f8fafc',tm:'#94a3b8',p:'#818cf8',s2:'#38bdf8',bd:'#334155'} : {bg:'#f1f5f9',sb:'#1e293b',sf:'#ffffff',tp:'#0f172a',tm:'#475569',p:'#4f46e5',s2:'#0ea5e9',bd:'#cbd5e1'};
+          var root = document.documentElement;
+          root.style.setProperty('--background', s.bg);
+          root.style.setProperty('--sidebar-bg', s.sb);
+          root.style.setProperty('--surface', s.sf);
+          root.style.setProperty('--text-primary', s.tp);
+          root.style.setProperty('--text-muted', s.tm);
+          root.style.setProperty('--primary', s.p);
+          root.style.setProperty('--secondary', s.s2);
+          root.style.setProperty('--border', s.bd);
+        } catch(e) {}
+      })();
+    </script>
   </head>
   <body class="antialiased">
     <div id="root"></div>

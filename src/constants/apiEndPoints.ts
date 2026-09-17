@@ -111,4 +111,15 @@ export const ENDPOINTS = {
     HISTORY: "/leave/history",
     REVIEW: (id: string) => `/leave/${id}/review`,
   },
+  HOLIDAYS: {
+    BASE: "/holidays",
+    CALENDAR: "/holidays/calendar",
+    BY_ID: (id: string) => `/holidays/${id}`,
+  },
+  NOTIFICATIONS: {
+    MY: "/notifications/my",
+    UNREAD_COUNT: "/notifications/unread-count",
+    MARK_READ: (id: string) => `/notifications/${id}/read`,
+    READ_ALL: "/notifications/read-all",
+  },
 } as const;
