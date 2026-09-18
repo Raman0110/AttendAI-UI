@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { jwtDecode } from "jwt-decode";
-import { loginApi, getProfileApi } from "@/api/auth";
+import { loginApi, faceLoginApi, getProfileApi } from "@/api/auth";
 import { setAuthToken, clearAuthToken, getAuthToken } from "@/auth/authToken";
 import type { UserProfile, LoginRequest } from "@/types/auth";
 
@@ -19,6 +19,7 @@ interface AuthState {
   loading: boolean;
   error: string | null;
   login: (payload: LoginRequest) => Promise<void>;
+  faceLogin: (imageBase64: string) => Promise<void>;
   fetchProfile: () => Promise<void>;
   logout: () => void;
   clearError: () => void;
@@ -68,6 +69,45 @@ export const useAuthStore = create<AuthState>()(
             loading: false,
             error: err.response?.data?.message || "Login failed",
           });
+        }
+      },
+
+      faceLogin: async (imageBase64: string) => {
+        set({ loading: true, error: null });
+        try {
+          const response = await faceLoginApi({ image_base64: imageBase64 });
+          const token = response.data.access_token;
+          setAuthToken(token);
+          const decoded = jwtDecode<JwtPayload>(token);
+          set({
+            token,
+            isAuthenticated: true,
+            loading: false,
+            user: {
+              id: decoded.sub,
+              username: decoded.username,
+              role: decoded.role,
+              email: "",
+              full_name: null,
+              phone_number: null,
+              parent_number: null,
+              parent_email: null,
+              is_active: true,
+              is_superuser: false,
+              created_at: "",
+              updated_at: "",
+              semester_id: null,
+              program_id: null,
+            },
+          });
+          get().fetchProfile();
+        } catch (error: unknown) {
+          const err = error as { response?: { data?: { message?: string } } };
+          set({
+            loading: false,
+            error: err.response?.data?.message || "Face login failed",
+          });
+          throw error;
         }
       },
 

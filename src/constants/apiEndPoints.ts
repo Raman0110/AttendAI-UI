@@ -1,6 +1,7 @@
 export const ENDPOINTS = {
   AUTH: {
     LOGIN: "/auth/login",
+    FACE_LOGIN: "/auth/face-login",
     REGISTER: "/auth/register",
     ME: "/auth/me",
     CHANGE_PASSWORD: "/auth/change-password",
@@ -121,5 +122,10 @@ export const ENDPOINTS = {
     UNREAD_COUNT: "/notifications/unread-count",
     MARK_READ: (id: string) => `/notifications/${id}/read`,
     READ_ALL: "/notifications/read-all",
+  },
+  AUDIT_LOGS: {
+    BASE: "/audit-logs",
+    BY_ID: (id: string) => `/audit-logs/${id}`,
+    EXPORT: "/audit-logs/export",
   },
 } as const;

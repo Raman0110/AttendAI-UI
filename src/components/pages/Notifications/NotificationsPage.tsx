@@ -127,8 +127,6 @@ const NotificationsPage = () => {
           </div>
         )}
       </div>
-
-      <p className="text-xs text-text-muted mt-4 text-center">Hybrid real-time: WebSocket for instant push + 30s polling fallback. Navigate via Bell → View all notifications.</p>
     </div>
   );
 };

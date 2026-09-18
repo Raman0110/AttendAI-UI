@@ -72,7 +72,8 @@ const FaceEncodingPage = () => {
         setCurrentIndex(currentIndex + 1);
       }
     } catch (err) {
-      notifyError((err as { message?: string })?.message || "No face detected. Ensure your face is clearly visible and well-lit.");
+      const msg = (err as any)?.response?.data?.message || (err as { message?: string })?.message || "";
+      notifyError(msg || "No face detected. Ensure your face is clearly visible and well-lit.");
     }
     setSaving(false);
   };

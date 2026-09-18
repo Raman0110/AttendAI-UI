@@ -59,6 +59,8 @@ export interface ScanMatchResult {
   confidence: number | null;
   attendance: AttendanceRecord | null;
   status: "matched" | "already_marked" | "unrecognized" | "pending" | "not_enrolled";
+  box?: number[] | null;
+  landmarks?: number[][] | null;
 }
 
 export interface ScanBatchImagesRequest {
