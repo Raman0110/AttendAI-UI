@@ -5,7 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { loginSchema } from "@/schemas/auth";
 import { useAuthStore } from "@/stores/authStore";
 import { ROUTES } from "@/constants/routes";
-import { Eye, EyeOff, Lock, LogIn, ScanFace, ShieldCheck, User } from "lucide-react";
+import { Eye, EyeOff, Lock, ScanFace, User } from "lucide-react";
 import { captureFrame } from "@/utils/captureFrame";
 
 import Modal from "@/components/molecules/Modal";
@@ -22,6 +22,7 @@ const LoginPage = () => {
   const login = useAuthStore((s) => s.login);
   const clearError = useAuthStore((s) => s.clearError);
   const [showPassword, setShowPassword] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
   const [faceScanning, setFaceScanning] = useState(false);
   const faceCancelledRef = useRef(false);
   const [faceAttempts, setFaceAttempts] = useState(() => {
@@ -64,8 +65,34 @@ const LoginPage = () => {
     clearError();
   }, [clearError]);
 
-  const onSubmit = (data: LoginRequest) => {
-    login(data);
+  useEffect(() => {
+    if (error) {
+      notifyError(error);
+      setLocalError(error);
+    }
+  }, [error]);
+
+  const onSubmit = async (data: LoginRequest) => {
+    setLocalError(null);
+    clearError();
+    try {
+      await login(data);
+      // login now throws on failure, so reaching here means success
+      if (useAuthStore.getState().isAuthenticated) {
+        notifySuccess("Login successful");
+      } else {
+        // Check if store still has error (fallback)
+        const currentError = useAuthStore.getState().error;
+        if (currentError) {
+          setLocalError(currentError);
+          notifyError(currentError);
+        }
+      }
+    } catch (e) {
+      const msg = getErrorMessage(e);
+      setLocalError(msg);
+      notifyError(msg);
+    }
   };
 
   const blocked = faceAttempts >= 5 && faceBlockedUntil && Date.now() < faceBlockedUntil;
@@ -161,22 +188,23 @@ const LoginPage = () => {
             </div>
             <div>
               <p className="text-sm font-semibold">AttendAI</p>
-              <p className="text-xs text-slate-400">Attendance operations</p>
+              <p className="text-xs text-slate-400">For admins, teachers & students</p>
             </div>
           </div>
 
           <div className="relative my-auto max-w-xl">
             <h1 className="max-w-lg text-5xl font-semibold leading-[1.05] tracking-normal">
-              Start the day with a cleaner attendance desk.
+              Attendance made simple for everyone.
             </h1>
             <p className="mt-5 max-w-md text-base leading-7 text-slate-300">
-              Sign in to manage classes, face enrollment, notices, and daily attendance without digging through admin clutter.
+              One login for the whole college. Teachers mark attendance in seconds, students check their own records, and admins manage classes, notices, and leave requests.
             </p>
 
             <div className="mt-12 grid max-w-lg grid-cols-3 gap-3">
               {[
-                ["Live", "class status"],
-                ["SMTP", "notice delivery"],
+                ["Seconds", "to mark attendance"],
+                ["Live", "attendance records"],
+                ["Everyone", "admins, teachers, students"],
               ].map(([value, label]) => (
                 <div key={label} className="border-l border-white/15 pl-4">
                   <p className="text-2xl font-semibold text-white">{value}</p>
@@ -206,7 +234,7 @@ const LoginPage = () => {
               </div>
               <div>
                 <p className="text-sm font-semibold">AttendAI</p>
-                <p className="text-xs text-text-muted">Attendance operations</p>
+                <p className="text-xs text-text-muted">For admins, teachers & students</p>
               </div>
             </div>
 
@@ -260,9 +288,9 @@ const LoginPage = () => {
                 {errors.password && <p className="mt-1.5 text-xs text-red-600">{errors.password.message}</p>}
               </div>
 
-              {error ? (
+              {(error || localError) ? (
                 <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700">
-                  {error}
+                  {error || localError}
                 </div>
               ) : null}
 
@@ -271,17 +299,7 @@ const LoginPage = () => {
                 disabled={loading}
                 className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand-primary px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-primary/90 focus:outline-none focus:ring-4 focus:ring-brand-primary/30 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {loading ? (
-                  <>
-                    <span className="h-4 w-4 rounded-full border-2 border-white/80 border-t-transparent animate-spin" />
-                    Signing in
-                  </>
-                ) : (
-                  <>
-                    <LogIn size={17} />
-                    Sign in
-                  </>
-                )}
+                {loading ? "Signing in..." : "Sign in"}
               </button>
               <div className="relative my-2">
                 <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border-main" /></div>

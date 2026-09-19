@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { buildNavItems } from '@/shared/utils/routeUtils';
@@ -124,17 +124,25 @@ const SidebarItem: React.FC<{ item: NavItem; isCollapsed: boolean; depth?: numbe
 export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed }) => {
   const user = useAuthStore((s) => s.user);
   const role = user?.role || null;
+  const navigate = useNavigate();
 
   const nav = useMemo(() => buildNavItems(protectedRoutes, role), [role]);
   const allNavItems = useMemo(() => [...nav.top, ...nav.bottom], [nav]);
 
   return (
     <aside className={`h-full shadow-sm bg-sidebar-bg border-r border-sidebar-bg/20 flex flex-col z-20 transition-all duration-300 ease-in-out select-none shrink-0 ${isCollapsed ? 'w-16 min-w-16 max-w-16' : 'w-60 min-w-[15rem] max-w-[15rem]'}`}>
-      <div className="h-16 shrink-0 border-b border-white/10 shadow-sm flex items-center justify-center px-2 overflow-hidden">
-        <div className="font-bold text-lg bg-surface/20 p-2 text-white w-full text-center rounded-lg">
-          {isCollapsed ? 'A' : 'AttendAI'}
-        </div>
-      </div>
+      <button
+        onClick={() => navigate('/dashboard')}
+        className="h-16 shrink-0 border-b border-white/10 shadow-sm flex items-center justify-center gap-2 px-2 overflow-hidden cursor-pointer"
+        title="AttendAI — Dashboard"
+      >
+        <img src="/favicon.png" alt="AttendAI" className="w-9 h-9 rounded-full object-cover shrink-0" />
+        {!isCollapsed && (
+          <span className="font-bold text-lg text-white whitespace-nowrap">
+            Attend<span className="text-indigo-300">AI</span>
+          </span>
+        )}
+      </button>
 
       <div className={`flex-1 flex flex-col min-h-0 ${isCollapsed ? 'overflow-visible' : 'overflow-hidden'}`}>
         <div className={`flex flex-col gap-1 mt-2 p-2 ${isCollapsed ? 'overflow-visible' : 'overflow-y-auto overflow-x-hidden custom-sidebar-scrollbar'}`}>

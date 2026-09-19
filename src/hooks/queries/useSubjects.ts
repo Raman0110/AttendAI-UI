@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/stores/authStore";
 import {
   getSubjectsApi,
   getSubjectsCountApi,
@@ -14,17 +15,17 @@ export const subjectKeys = {
 };
 
 export function useSubjects(params?: { search?: string; skip?: number; limit?: number }) {
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
   return useQuery({
     queryKey: [...subjectKeys.all, params],
-    queryFn: () => getSubjectsApi(params),
-  });
+    queryFn: () => getSubjectsApi(params), enabled: isAuth });
 }
 
 export function useSubjectsCount(search?: string) {
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
   return useQuery({
     queryKey: subjectKeys.count(search),
-    queryFn: () => getSubjectsCountApi(search),
-  });
+    queryFn: () => getSubjectsCountApi(search), enabled: isAuth });
 }
 
 export function useCreateSubject() {

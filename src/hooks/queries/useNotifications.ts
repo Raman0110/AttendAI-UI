@@ -4,16 +4,18 @@ import { useAuthStore } from "@/stores/authStore";
 
 export const notificationsKeys = {
   all: ["notifications"] as const,
-  list: (userId?: string, params?: Record<string, unknown>) => ["notifications", "list", userId ?? "guest", params] as const,
+  list: (userId?: string, params?: { unread_only?: boolean; limit?: number; skip?: number }) =>
+    ["notifications", "list", userId ?? "guest", params?.unread_only ?? false, params?.limit ?? 10, params?.skip ?? 0] as const,
   unread: (userId?: string) => ["notifications", "unread-count", userId ?? "guest"] as const,
 };
 
 export function useNotifications(params?: { unread_only?: boolean; limit?: number; skip?: number }, _enablePolling = true) {
   const userId = useAuthStore((s) => s.user?.id);
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
   return useQuery({
-    queryKey: notificationsKeys.list(userId, params as any),
+    queryKey: notificationsKeys.list(userId, params),
     queryFn: () => getMyNotificationsApi(params),
-    enabled: !!userId,
+    enabled: !!userId && isAuth,
     refetchInterval: false, // Pure WS: zero polling, push only + visibility fallback
     refetchOnWindowFocus: false,
     staleTime: Infinity,
@@ -23,10 +25,11 @@ export function useNotifications(params?: { unread_only?: boolean; limit?: numbe
 
 export function useUnreadCount(_enablePolling = true) {
   const userId = useAuthStore((s) => s.user?.id);
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
   return useQuery({
     queryKey: notificationsKeys.unread(userId),
     queryFn: getUnreadCountApi,
-    enabled: !!userId,
+    enabled: !!userId && isAuth,
     refetchInterval: false, // Pure WS: zero polling
     refetchOnWindowFocus: false,
     staleTime: Infinity,

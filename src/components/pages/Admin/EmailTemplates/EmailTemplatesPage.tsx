@@ -29,6 +29,8 @@ const TYPE_OPTIONS = [
   { label: "Late", value: "late" },
   { label: "Welcome", value: "welcome" },
   { label: "Notice", value: "notice" },
+  { label: "Leave Request", value: "leave_request" },
+  { label: "Leave Review", value: "leave_review" },
 ];
 
 const TYPE_COLORS: Record<string, string> = {
@@ -36,11 +38,14 @@ const TYPE_COLORS: Record<string, string> = {
   late: "gold",
   welcome: "green",
   notice: "geekblue",
+  leave_request: "purple",
+  leave_review: "cyan",
 };
 
 const TOKENS = [
   "{full_name}", "{student_name}", "{username}", "{email}", "{password}",
   "{subject_name}", "{date}", "{time}", "{program_name}", "{semester_name}", "{institution}",
+  "{leave_type}", "{start_date}", "{end_date}", "{status}", "{reviewer_name}", "{remarks}", "{reason}",
 ];
 
 const SEND_SCOPE_OPTIONS = [
@@ -63,7 +68,7 @@ const EmailTemplatesPage = () => {
   const sendTemplate = useSendEmailTemplate();
   const sendNotice = useSendNotice();
 
-  const { data: usersRes } = useUsers();
+  const { data: usersRes } = useUsers({ limit: 100 });
   const students = (usersRes?.data ?? []).filter((u) => u.role === "student" && u.is_active && !!u.email);
   const { data: programsRes } = usePrograms();
   const programs = programsRes?.data ?? [];

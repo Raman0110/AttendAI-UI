@@ -30,6 +30,7 @@ export const ENDPOINTS = {
     SCAN_BATCH: "/attendance/scan-batch",
     SCAN_BATCH_IMAGES: "/attendance/scan-batch-from-images",
     EXPORT: "/attendance/export",
+    HISTORY_EXPORT: "/attendance/history/export",
     SUMMARY: "/attendance/summary",
   },
   FACE_ENCODINGS: {
@@ -37,6 +38,7 @@ export const ENDPOINTS = {
     BY_ID: (id: string) => `/face-encodings/${id}`,
     BY_USER: (id: string) => `/face-encodings/user/${id}`,
     REGISTER_FROM_IMAGE: "/face-encodings/register-from-image",
+    GUIDANCE: "/face-encodings/guidance",
   },
   PROGRAMS: {
     BASE: "/programs",

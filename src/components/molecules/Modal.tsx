@@ -17,7 +17,7 @@ const Modal = ({ open, onClose, title, children, width = 600, footer = null }: M
     title={<span className="text-lg font-semibold">{title}</span>}
     width={width}
     footer={footer}
-    destroyOnClose
+    destroyOnHidden
     centered
   >
     {children}

@@ -10,11 +10,6 @@ export const getHolidaysApi = async (params?: { program_id?: string; start_date?
   return data;
 };
 
-export const getHolidayCalendarApi = async (params: { year: number; program_id?: string }): Promise<ApiResponse<Record<string, Holiday[]>>> => {
-  const { data } = await axios.get<ApiResponse<Record<string, Holiday[]>>>(ENDPOINTS.HOLIDAYS.CALENDAR, { params });
-  return data;
-};
-
 export const getHolidayByIdApi = async (id: string): Promise<ApiResponse<Holiday>> => {
   const { data } = await axios.get<ApiResponse<Holiday>>(ENDPOINTS.HOLIDAYS.BY_ID(id));
   return data;
@@ -22,11 +17,6 @@ export const getHolidayByIdApi = async (id: string): Promise<ApiResponse<Holiday
 
 export const createHolidayApi = async (payload: HolidayCreateRequest): Promise<ApiResponse<Holiday>> => {
   const { data } = await axios.post<ApiResponse<Holiday>>(ENDPOINTS.HOLIDAYS.BASE, payload);
-  return data;
-};
-
-export const updateHolidayApi = async (id: string, payload: HolidayUpdateRequest): Promise<ApiResponse<Holiday>> => {
-  const { data } = await axios.put<ApiResponse<Holiday>>(ENDPOINTS.HOLIDAYS.BY_ID(id), payload);
   return data;
 };
 

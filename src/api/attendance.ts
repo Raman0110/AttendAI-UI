@@ -1,14 +1,9 @@
 import { getAxiosInstance } from "./axios/AxiosInstance";
 import { ENDPOINTS } from "@/constants/apiEndPoints";
 import type { ApiResponse } from "@/types";
-import type { AttendanceRecord, AttendanceCreateRequest, AttendanceUpdateRequest, ScanBatchResponse, ScanBatchImagesRequest, ScanBatchRequest, AttendanceSummary } from "@/types/attendance";
+import type { AttendanceRecord, AttendanceCreateRequest, ScanBatchResponse, ScanBatchImagesRequest, ScanBatchRequest, AttendanceSummary } from "@/types/attendance";
 
 const axios = getAxiosInstance();
-
-export const getAttendanceByUserApi = async (userId: string): Promise<ApiResponse<AttendanceRecord[]>> => {
-  const { data } = await axios.get<ApiResponse<AttendanceRecord[]>>(ENDPOINTS.ATTENDANCE.BY_USER(userId));
-  return data;
-};
 
 export const getAttendanceByDateApi = async (date: string, programId?: string, semesterId?: string, subjectId?: string): Promise<ApiResponse<AttendanceRecord[]>> => {
   const params: Record<string, string> = { date };
@@ -36,11 +31,6 @@ export const markAttendanceApi = async (payload: AttendanceCreateRequest): Promi
   return data;
 };
 
-export const scanFaceAttendanceApi = async (encoding: number[], subjectId: string): Promise<ApiResponse<AttendanceRecord>> => {
-  const { data } = await axios.post<ApiResponse<AttendanceRecord>>(ENDPOINTS.ATTENDANCE.SCAN, { encoding, subject_id: subjectId });
-  return data;
-};
-
 export const scanBatchAttendanceApi = async (payload: ScanBatchRequest): Promise<ApiResponse<ScanBatchResponse>> => {
   const { data } = await axios.post<ApiResponse<ScanBatchResponse>>(ENDPOINTS.ATTENDANCE.SCAN_BATCH, payload);
   return data;
@@ -48,21 +38,6 @@ export const scanBatchAttendanceApi = async (payload: ScanBatchRequest): Promise
 
 export const scanBatchImagesApi = async (payload: ScanBatchImagesRequest): Promise<ApiResponse<ScanBatchResponse>> => {
   const { data } = await axios.post<ApiResponse<ScanBatchResponse>>(ENDPOINTS.ATTENDANCE.SCAN_BATCH_IMAGES, payload);
-  return data;
-};
-
-export const createAttendanceApi = async (payload: AttendanceCreateRequest): Promise<ApiResponse<AttendanceRecord>> => {
-  const { data } = await axios.post<ApiResponse<AttendanceRecord>>(ENDPOINTS.ATTENDANCE.BASE, payload);
-  return data;
-};
-
-export const updateAttendanceApi = async (id: string, payload: AttendanceUpdateRequest): Promise<ApiResponse<AttendanceRecord>> => {
-  const { data } = await axios.put<ApiResponse<AttendanceRecord>>(ENDPOINTS.ATTENDANCE.BY_ID(id), payload);
-  return data;
-};
-
-export const deleteAttendanceApi = async (id: string): Promise<ApiResponse<null>> => {
-  const { data } = await axios.delete<ApiResponse<null>>(ENDPOINTS.ATTENDANCE.BY_ID(id));
   return data;
 };
 
@@ -78,4 +53,18 @@ export const getAttendanceSummaryApi = async (
 export const getMyAttendanceApi = async (params?: { start_date?: string; end_date?: string; subject_id?: string; status?: string; skip?: number; limit?: number }): Promise<ApiResponse<AttendanceRecord[]>> => {
   const { data } = await axios.get<ApiResponse<AttendanceRecord[]>>(ENDPOINTS.ATTENDANCE.MY, { params });
   return data;
+};
+
+export const exportAttendanceHistoryExcelApi = async (params: {
+  program_id: string;
+  semester_id: string;
+  subject_id: string;
+  start_date: string;
+  end_date: string;
+}): Promise<Blob> => {
+  const { data } = await axios.get(ENDPOINTS.ATTENDANCE.HISTORY_EXPORT, {
+    params,
+    responseType: "blob",
+  });
+  return data as Blob;
 };

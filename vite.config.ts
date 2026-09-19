@@ -29,7 +29,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          "antd-vendor": ["antd", "@ant-design/icons"],
+          "antd-vendor": ["antd"],
           "react-vendor": ["react", "react-dom", "react-router-dom"],
           "query-vendor": ["@tanstack/react-query", "@tanstack/react-query-devtools"],
         },

@@ -31,3 +31,16 @@ export interface ProgramSemester {
   is_active: boolean;
   created_date: string;
 }
+
+export interface ProgramSemesterSubject {
+  id: string;
+  program_id: string;
+  program_name: string | null;
+  semester_id: string;
+  semester_name: string | null;
+  subject_id: string;
+  subject_name: string | null;
+  subject_code: string | null;
+  is_active: boolean;
+  created_date: string;
+}

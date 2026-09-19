@@ -5,11 +5,15 @@ import { flattenRoutes } from '@/shared/utils/routeUtils';
 import { protectedRoutes, publicRoutes } from '@/config/routes.config';
 import { AuthGuard, PermissionGuard } from '@/router/guards';
 import Loader from '@/components/atoms/common/Loader';
+import { useAuthStore } from '@/stores/authStore';
 
 const flatPublic = flattenRoutes(publicRoutes);
 const flatProtected = flattenRoutes(protectedRoutes);
 
 const AppRouter = () => {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const sessionExpired = useAuthStore((s) => s.sessionExpired);
+  const isAuthed = isAuthenticated && !sessionExpired;
   return (
     <Suspense fallback={<Loader />}>
       <Routes>
@@ -45,8 +49,8 @@ const AppRouter = () => {
           )}
         </Route>
 
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/" element={<Navigate to={isAuthed ? "/dashboard" : "/login"} replace />} />
+        <Route path="*" element={<Navigate to={isAuthed ? "/dashboard" : "/login"} replace />} />
       </Routes>
     </Suspense>
   );

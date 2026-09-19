@@ -25,6 +25,8 @@ export interface UserUpdateRequest {
   phone_number?: string;
   parent_number?: string;
   parent_email?: string;
+  is_active?: boolean;
+  is_superuser?: boolean;
 }
 
 export interface UserRole {

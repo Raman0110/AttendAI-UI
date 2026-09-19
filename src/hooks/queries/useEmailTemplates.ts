@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/stores/authStore";
 import {
   getEmailTemplatesApi,
   createEmailTemplateApi,
@@ -13,10 +14,11 @@ export const emailTemplateKeys = {
 };
 
 export function useEmailTemplates(templateType?: string) {
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
   return useQuery({
     queryKey: [...emailTemplateKeys.all, templateType],
     queryFn: () => getEmailTemplatesApi(templateType),
-    enabled: true,
+    enabled: (true) && isAuth,
   });
 }
 

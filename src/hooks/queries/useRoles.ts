@@ -1,8 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/stores/authStore";
 import {
   getRolesApi,
   getRolesCountApi,
-  getRoleByIdApi,
   createRoleApi,
   updateRoleApi,
   deleteRoleApi,
@@ -10,24 +10,19 @@ import {
 
 export const rolesKeys = {
   all: ["roles"] as const,
-  byId: (id: string) => ["roles", id] as const,
   count: (search?: string) => ["roles", "count", search ?? ""] as const,
+  list: (params?: { search?: string; skip?: number; limit?: number }) =>
+    ["roles", "list", params?.search ?? "", params?.skip ?? 0, params?.limit ?? 10] as const,
 };
 
 export function useRoles(params?: { search?: string; skip?: number; limit?: number }) {
-  return useQuery({ queryKey: [...rolesKeys.all, params], queryFn: () => getRolesApi(params) });
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
+  return useQuery({ queryKey: rolesKeys.list(params), queryFn: () => getRolesApi(params) , enabled: isAuth });
 }
 
 export function useRolesCount(search?: string) {
-  return useQuery({ queryKey: rolesKeys.count(search), queryFn: () => getRolesCountApi(search) });
-}
-
-export function useRoleById(id: string) {
-  return useQuery({
-    queryKey: rolesKeys.byId(id),
-    queryFn: () => getRoleByIdApi(id),
-    enabled: !!id,
-  });
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
+  return useQuery({ queryKey: rolesKeys.count(search), queryFn: () => getRolesCountApi(search) , enabled: isAuth });
 }
 
 export function useCreateRole() {

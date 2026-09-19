@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/stores/authStore";
 import {
   getEmailSettingsApi,
   updateEmailSettingsApi,
@@ -10,7 +11,8 @@ export const emailSettingsKeys = {
 };
 
 export function useEmailSettings() {
-  return useQuery({ queryKey: emailSettingsKeys.all, queryFn: getEmailSettingsApi });
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
+  return useQuery({ queryKey: emailSettingsKeys.all, queryFn: getEmailSettingsApi , enabled: isAuth });
 }
 
 export function useUpdateEmailSetting() {

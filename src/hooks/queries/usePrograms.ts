@@ -1,8 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/stores/authStore";
 import {
   getProgramsApi,
   getProgramsCountApi,
-  getActiveProgramsApi,
   createProgramApi,
   updateProgramApi,
   deleteProgramApi,
@@ -10,20 +10,19 @@ import {
 
 export const programsKeys = {
   all: ["programs"] as const,
-  active: ["programs", "active"] as const,
   count: (search?: string) => ["programs", "count", search ?? ""] as const,
+  list: (params?: { search?: string; skip?: number; limit?: number }) =>
+    ["programs", "list", params?.search ?? "", params?.skip ?? 0, params?.limit ?? 10] as const,
 };
 
 export function usePrograms(params?: { search?: string; skip?: number; limit?: number }) {
-  return useQuery({ queryKey: [...programsKeys.all, params], queryFn: () => getProgramsApi(params) });
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
+  return useQuery({ queryKey: programsKeys.list(params), queryFn: () => getProgramsApi(params) , enabled: isAuth });
 }
 
 export function useProgramsCount(search?: string) {
-  return useQuery({ queryKey: programsKeys.count(search), queryFn: () => getProgramsCountApi(search) });
-}
-
-export function useActivePrograms() {
-  return useQuery({ queryKey: programsKeys.active, queryFn: getActiveProgramsApi });
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
+  return useQuery({ queryKey: programsKeys.count(search), queryFn: () => getProgramsCountApi(search) , enabled: isAuth });
 }
 
 export function useCreateProgram() {

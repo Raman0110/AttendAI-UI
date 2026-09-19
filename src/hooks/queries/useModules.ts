@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/stores/authStore";
 import {
   getModulesApi,
   createModuleApi,
@@ -11,7 +12,8 @@ export const modulesKeys = {
 };
 
 export function useModules() {
-  return useQuery({ queryKey: modulesKeys.all, queryFn: getModulesApi });
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
+  return useQuery({ queryKey: modulesKeys.all, queryFn: getModulesApi , enabled: isAuth });
 }
 
 export function useCreateModule() {

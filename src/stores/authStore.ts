@@ -4,6 +4,7 @@ import { jwtDecode } from "jwt-decode";
 import { loginApi, faceLoginApi, getProfileApi } from "@/api/auth";
 import { setAuthToken, clearAuthToken, getAuthToken } from "@/auth/authToken";
 import type { UserProfile, LoginRequest } from "@/types/auth";
+import { getErrorMessage } from "@/utils/helpers";
 
 interface JwtPayload {
   sub: string;
@@ -16,21 +17,34 @@ interface AuthState {
   user: UserProfile | null;
   token: string | null;
   isAuthenticated: boolean;
+  sessionExpired: boolean;
   loading: boolean;
   error: string | null;
   login: (payload: LoginRequest) => Promise<void>;
   faceLogin: (imageBase64: string) => Promise<void>;
   fetchProfile: () => Promise<void>;
   logout: () => void;
+  setSessionExpired: (v: boolean) => void;
   clearError: () => void;
 }
+
+const isTokenExpired = (token: string | null): boolean => {
+  if (!token) return true;
+  try {
+    const { exp } = jwtDecode<JwtPayload>(token);
+    return exp * 1000 < Date.now();
+  } catch {
+    return true;
+  }
+};
 
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
       user: null,
       token: getAuthToken(),
-      isAuthenticated: !!getAuthToken(),
+      isAuthenticated: !!getAuthToken() && !isTokenExpired(getAuthToken()),
+      sessionExpired: false,
       loading: false,
       error: null,
 
@@ -44,6 +58,7 @@ export const useAuthStore = create<AuthState>()(
           set({
             token,
             isAuthenticated: true,
+            sessionExpired: false,
             loading: false,
             user: {
               id: decoded.sub,
@@ -62,13 +77,14 @@ export const useAuthStore = create<AuthState>()(
               program_id: null,
             },
           });
-          get().fetchProfile();
+          await get().fetchProfile();
         } catch (error: unknown) {
-          const err = error as { response?: { data?: { message?: string } } };
+          const msg = getErrorMessage(error);
           set({
             loading: false,
-            error: err.response?.data?.message || "Login failed",
+            error: msg,
           });
+          throw new Error(msg);
         }
       },
 
@@ -82,6 +98,7 @@ export const useAuthStore = create<AuthState>()(
           set({
             token,
             isAuthenticated: true,
+            sessionExpired: false,
             loading: false,
             user: {
               id: decoded.sub,
@@ -100,12 +117,11 @@ export const useAuthStore = create<AuthState>()(
               program_id: null,
             },
           });
-          get().fetchProfile();
+          await get().fetchProfile();
         } catch (error: unknown) {
-          const err = error as { response?: { data?: { message?: string } } };
           set({
             loading: false,
-            error: err.response?.data?.message || "Face login failed",
+            error: getErrorMessage(error),
           });
           throw error;
         }
@@ -115,9 +131,14 @@ export const useAuthStore = create<AuthState>()(
         set({ loading: true });
         try {
           const response = await getProfileApi();
-          set({ user: response.data, loading: false });
+          set({ user: response.data, loading: false, sessionExpired: false });
         } catch (error: unknown) {
-          const err = error as { response?: { data?: { message?: string } } };
+          const err = error as { response?: { data?: { message?: string } }; status?: number };
+          const status = (error as { response?: { status?: number } })?.response?.status;
+          if (status === 401) {
+            set({ sessionExpired: true, loading: false });
+            return;
+          }
           set({
             loading: false,
             error: err.response?.data?.message || "Failed to fetch profile",
@@ -127,8 +148,10 @@ export const useAuthStore = create<AuthState>()(
 
       logout: () => {
         clearAuthToken();
-        set({ user: null, token: null, isAuthenticated: false, error: null });
+        set({ user: null, token: null, isAuthenticated: false, sessionExpired: false, error: null });
       },
+
+      setSessionExpired: (v: boolean) => set({ sessionExpired: v }),
 
       clearError: () => set({ error: null }),
     }),
@@ -137,7 +160,6 @@ export const useAuthStore = create<AuthState>()(
       partialize: (state) => ({
         user: state.user,
         token: state.token,
-        isAuthenticated: state.isAuthenticated,
       }),
     }
   )

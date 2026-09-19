@@ -1,4 +1,4 @@
-export type EmailTemplateType = "absent" | "late" | "welcome" | "notice";
+export type EmailTemplateType = "absent" | "late" | "welcome" | "notice" | "Leave_request" | "Leave_review";
 
 export interface EmailTemplate {
   id: string;

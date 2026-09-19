@@ -214,7 +214,7 @@ const HolidaysPage = () => {
                 .sort((a, b) => a.date.localeCompare(b.date))
                 .slice(0, 10)
                 .map((h) => (
-                  <div key={h.id} className="flex items-center gap-3 p-3 rounded-xl bg-bg-app hover:bg-gray-100 transition-colors">
+                  <div key={h.id} className="flex items-center gap-3 p-3 rounded-xl bg-bg-app hover:bg-surface transition-colors">
                     <div className="w-10 h-10 rounded-lg bg-red-500 text-white flex flex-col items-center justify-center text-[10px] font-bold leading-none">
                       <span>{dayjs(h.date).format("MMM")}</span>
                       <span className="text-sm">{dayjs(h.date).format("D")}</span>

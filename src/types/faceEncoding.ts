@@ -7,6 +7,7 @@ export interface FaceEncoding {
   detection_box?: number[] | null;
   detection_score?: number | null;
   image_count: number;
+  pose_label?: string | null;
   created_at: string;
   updated_at: string | null;
 }
@@ -19,6 +20,7 @@ export interface FaceEncodingCreateRequest {
 export interface FaceEncodingCreateFromImageRequest {
   user_id: string;
   image_base64: string;
+  pose_label?: string;
 }
 
 export interface FaceEncodingUpdateRequest {

@@ -1,10 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/stores/authStore";
 import {
   getTeacherAssignmentsApi,
-  assignTeacherApi,
   bulkAssignTeacherApi,
   unassignTeacherApi,
-  clearTeacherAssignmentsApi,
 } from "@/api/teacherAssignments";
 
 export const teacherAssignmentKeys = {
@@ -12,20 +11,11 @@ export const teacherAssignmentKeys = {
 };
 
 export function useTeacherAssignments(userId: string) {
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
   return useQuery({
     queryKey: teacherAssignmentKeys.byUser(userId),
     queryFn: () => getTeacherAssignmentsApi(userId),
-    enabled: !!userId,
-  });
-}
-
-export function useAssignTeacher() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ userId, ...data }: { userId: string } & Parameters<typeof assignTeacherApi>[1]) =>
-      assignTeacherApi(userId, data),
-    onSuccess: (_data, variables) =>
-      qc.invalidateQueries({ queryKey: teacherAssignmentKeys.byUser(variables.userId) }),
+    enabled: (!!userId) && isAuth,
   });
 }
 
@@ -46,13 +36,5 @@ export function useUnassignTeacher() {
       unassignTeacherApi(userId, assignmentId),
     onSuccess: (_data, variables) =>
       qc.invalidateQueries({ queryKey: teacherAssignmentKeys.byUser(variables.userId) }),
-  });
-}
-
-export function useClearTeacherAssignments() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: clearTeacherAssignmentsApi,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["teacher-assignments"] }),
   });
 }

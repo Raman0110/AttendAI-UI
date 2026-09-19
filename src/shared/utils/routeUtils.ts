@@ -29,31 +29,7 @@ export function flattenRoutes(routes: RouteDefinition[], parentPath = ''): FlatR
   return flat;
 }
 
-export function getRouteLabel(
-  pathname: string,
-  routes?: RouteDefinition[],
-  parentPath = '',
-): string | undefined {
-  if (!routes) return undefined;
-  const normalized = normalizePath(pathname);
-  for (const route of routes) {
-    let currentPath = parentPath;
-    if (route.path !== undefined) {
-      if (route.path.startsWith('/')) {
-        currentPath = route.path;
-      } else {
-        currentPath = parentPath ? `${parentPath}/${route.path}` : route.path;
-      }
-    }
-    if (route.path !== undefined && normalizePath(currentPath) === normalized) {
-      return route.meta?.label;
-    }
-    if (route.children) {
-      const found = getRouteLabel(pathname, route.children, currentPath);
-      if (found) return found;
-    }
-  }
-}
+
 
 export function buildNavItems(
   routes: RouteDefinition[],
@@ -67,7 +43,7 @@ export function buildNavItems(
     if (route.meta?.hideInMenu) continue;
 
     const routeRoles = route.meta?.roles;
-    if (routeRoles && routeRoles.length > 0 && userRole && !routeRoles.includes(userRole)) {
+    if (routeRoles && routeRoles.length > 0 && (!userRole || !routeRoles.includes(userRole))) {
       continue;
     }
 
@@ -88,7 +64,7 @@ export function buildNavItems(
       for (const child of route.children!) {
         if (child.meta?.hideInMenu) continue;
         const childRoles = child.meta?.roles;
-        if (childRoles && childRoles.length > 0 && userRole && !childRoles.includes(userRole)) {
+        if (childRoles && childRoles.length > 0 && (!userRole || !childRoles.includes(userRole))) {
           continue;
         }
         if (!child.meta?.label) continue;

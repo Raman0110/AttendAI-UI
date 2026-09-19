@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/stores/authStore";
 import {
   getSemestersApi,
-  getActiveSemestersApi,
   createSemesterApi,
   updateSemesterApi,
   deleteSemesterApi,
@@ -9,15 +9,11 @@ import {
 
 export const semestersKeys = {
   all: ["semesters"] as const,
-  active: ["semesters", "active"] as const,
 };
 
 export function useSemesters() {
-  return useQuery({ queryKey: semestersKeys.all, queryFn: () => getSemestersApi() });
-}
-
-export function useActiveSemesters() {
-  return useQuery({ queryKey: semestersKeys.active, queryFn: getActiveSemestersApi });
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
+  return useQuery({ queryKey: semestersKeys.all, queryFn: () => getSemestersApi() , enabled: isAuth });
 }
 
 export function useCreateSemester() {

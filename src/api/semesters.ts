@@ -12,11 +12,6 @@ export const getSemestersApi = async (skip = 0, limit = 100): Promise<ApiRespons
   return data;
 };
 
-export const getActiveSemestersApi = async (): Promise<ApiResponse<Semester[]>> => {
-  const { data } = await axios.get<ApiResponse<Semester[]>>(ENDPOINTS.SEMESTERS.ACTIVE);
-  return data;
-};
-
 export const getSemesterByIdApi = async (id: string): Promise<ApiResponse<Semester>> => {
   const { data } = await axios.get<ApiResponse<Semester>>(ENDPOINTS.SEMESTERS.BY_ID(id));
   return data;

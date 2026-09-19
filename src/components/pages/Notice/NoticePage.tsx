@@ -33,7 +33,7 @@ const NoticePage = () => {
   const programs = programsRes?.data ?? [];
   const { data: semestersRes } = useSemesters();
   const semesters = semestersRes?.data ?? [];
-  const { data: usersRes } = useUsers();
+  const { data: usersRes } = useUsers({ limit: 100 });
   const students = (usersRes?.data ?? []).filter((u) => u.role === "student" && u.is_active && !!u.email);
 
   const teacherClasses = useMemo(() => {
@@ -102,7 +102,7 @@ const NoticePage = () => {
       const { sent, failed, skipped, errors } = res.data;
       const skippedNote = skipped?.length ? ` Skipped: ${skipped.slice(0, 3).join(", ")}` : "";
       if (failed === 0) {
-        notifySuccess(`Notice sent to ${sent} recipient(s).${skippedNote}`);
+        notifySuccess(`Notice sent to ${sent} recipient(s) (email queued).${skippedNote}`);
         setSubject("");
         setBody("");
         setClassKeys([]);

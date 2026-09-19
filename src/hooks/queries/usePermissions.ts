@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/stores/authStore";
 import {
   getPermissionsApi,
   createPermissionApi,
@@ -11,7 +12,8 @@ export const permissionsKeys = {
 };
 
 export function usePermissions() {
-  return useQuery({ queryKey: permissionsKeys.all, queryFn: getPermissionsApi });
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
+  return useQuery({ queryKey: permissionsKeys.all, queryFn: getPermissionsApi , enabled: isAuth });
 }
 
 export function useCreatePermission() {

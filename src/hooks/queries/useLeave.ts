@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/stores/authStore";
 import { createLeaveApi, getMyLeavesApi, getPendingLeavesApi, reviewLeaveApi, getLeaveHistoryApi } from "@/api/leave";
 
 export const leaveKeys = {
@@ -8,10 +9,12 @@ export const leaveKeys = {
 };
 
 export function useMyLeave() {
-  return useQuery({ queryKey: leaveKeys.my, queryFn: getMyLeavesApi });
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
+  return useQuery({ queryKey: leaveKeys.my, queryFn: getMyLeavesApi , enabled: isAuth });
 }
 export function usePendingLeaves() {
-  return useQuery({ queryKey: leaveKeys.pending, queryFn: getPendingLeavesApi });
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
+  return useQuery({ queryKey: leaveKeys.pending, queryFn: getPendingLeavesApi , enabled: isAuth });
 }
 export function useCreateLeave() {
   const qc = useQueryClient();
@@ -22,5 +25,6 @@ export function useReviewLeave() {
   return useMutation({ mutationFn: ({ id, status, remarks }: { id: string; status: "approved" | "rejected"; remarks?: string }) => reviewLeaveApi(id, status, remarks), onSuccess: () => { qc.invalidateQueries({ queryKey: leaveKeys.pending }); qc.invalidateQueries({ queryKey: leaveKeys.history }); } });
 }
 export function useLeaveHistory(params?: { status?: string; skip?: number; limit?: number }) {
-  return useQuery({ queryKey: [...leaveKeys.history, params], queryFn: () => getLeaveHistoryApi(params) });
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
+  return useQuery({ queryKey: [...leaveKeys.history, params], queryFn: () => getLeaveHistoryApi(params) , enabled: isAuth });
 }

@@ -176,7 +176,7 @@ const Table = <T extends object>({
               <button
                 onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
                 disabled={currentPage <= 1}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-text-muted hover:bg-gray-100 hover:text-text-main disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-text-muted hover:bg-bg-app hover:text-text-main disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               >
                 <ChevronLeft size={14} />
                 Previous
@@ -192,7 +192,7 @@ const Table = <T extends object>({
                     key={p}
                     onClick={() => handlePageChange(p)}
                     className={`w-7 h-7 rounded-lg text-xs font-medium transition-colors ${
-                      p === currentPage ? "bg-indigo-50 text-indigo-600" : "text-text-muted hover:bg-gray-100"
+                      p === currentPage ? "bg-brand-primary/15 text-brand-primary" : "text-text-muted hover:bg-bg-app hover:text-text-main"
                     }`}
                   >
                     {p}
@@ -202,7 +202,7 @@ const Table = <T extends object>({
               <button
                 onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
                 disabled={currentPage >= totalPages}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-text-muted hover:bg-gray-100 hover:text-text-main disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-text-muted hover:bg-bg-app hover:text-text-main disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               >
                 Next
                 <ChevronRight size={14} />

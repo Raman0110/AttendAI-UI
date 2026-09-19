@@ -41,7 +41,7 @@ const AttendancePage = () => {
   const isTeacher = user?.role === "teacher";
   const today = dayjs().format("YYYY-MM-DD");
 
-  const { data: usersRes } = useUsers();
+  const { data: usersRes } = useUsers({ limit: 100 });
   const users = usersRes?.data ?? [];
   const { data: programsRes } = usePrograms();
   const programs = programsRes?.data ?? [];
@@ -371,17 +371,6 @@ const AttendancePage = () => {
       sortable: true,
       render: (v: string) => <StatusTag status={v} />,
     },
-    {
-      title: "Confidence",
-      dataIndex: "confidence",
-      key: "confidence",
-      render: (v: number | null) =>
-        v ? (
-          <span className="text-sm font-medium text-emerald-600">{(v * 100).toFixed(1)}%</span>
-        ) : (
-          <span className="text-sm text-text-muted">-</span>
-        ),
-    },
   ];
 
   if (mode === "scan") {
@@ -460,11 +449,6 @@ const AttendancePage = () => {
                     </span>
                     {r.status === "not_enrolled" && (
                       <span className="text-[10px] text-text-muted ml-auto whitespace-nowrap">not in this class</span>
-                    )}
-                    {r.confidence && (
-                      <span className="text-[11px] opacity-70">
-                        {(r.confidence * 100).toFixed(0)}%
-                      </span>
                     )}
                   </div>
                 ))}

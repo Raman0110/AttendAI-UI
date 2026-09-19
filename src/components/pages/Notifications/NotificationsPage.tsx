@@ -96,7 +96,7 @@ const NotificationsPage = () => {
               <div
                 key={item.id}
                 onClick={() => handleClick(item)}
-                className={`flex gap-4 px-5 py-4 hover:bg-bg-app cursor-pointer transition-colors ${!item.is_read ? "bg-indigo-50/30" : ""}`}
+                className={`flex gap-4 px-5 py-4 hover:bg-bg-app cursor-pointer transition-colors ${!item.is_read ? "bg-brand-primary/10" : ""}`}
               >
                 <div className="w-10 h-10 rounded-full bg-bg-app border border-border-main flex items-center justify-center shrink-0 text-base">
                   {typeIcon[item.type] || "🔔"}

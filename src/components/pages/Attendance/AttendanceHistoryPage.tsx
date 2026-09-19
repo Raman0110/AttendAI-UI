@@ -15,8 +15,9 @@ import { notifySuccess, notifyError } from "@/components/atoms/common/Toast";
 import { getErrorMessage } from "@/utils/helpers";
 import { Select, DatePicker, Button } from "antd";
 import FormButton from "@/components/atoms/common/FormButton";
-import { CalendarRange, BookOpen, Users, Plus } from "lucide-react";
+import { CalendarRange, BookOpen, Users, Plus, Download } from "lucide-react";
 import dayjs from "dayjs";
+import { exportAttendanceHistoryExcelApi } from "@/api/attendance";
 
 import type { AttendanceSummaryStudent } from "@/types/attendance";
 import type { Dayjs } from "dayjs";
@@ -56,6 +57,7 @@ const AttendanceHistoryPage = () => {
   const [sessionDate, setSessionDate] = useState<string>("");
   const [sessionTopic, setSessionTopic] = useState<string>("");
 
+  const [exporting, setExporting] = useState(false);
   const [expandedUser, setExpandedUser] = useState<string | null>(null);
 
   const teacherAssignedProgramIds = useMemo(
@@ -105,6 +107,36 @@ const AttendanceHistoryPage = () => {
       await deleteSession.mutateAsync(id);
       notifySuccess("Session deleted");
     } catch (error) { notifyError(getErrorMessage(error)); }
+  };
+
+  const handleExportExcel = async () => {
+    if (!selectedProgram || !selectedSemester || !selectedSubject || !startDate || !endDate) {
+      notifyError("Select program, semester, subject and date range to export");
+      return;
+    }
+    setExporting(true);
+    try {
+      const blob = await exportAttendanceHistoryExcelApi({
+        program_id: selectedProgram,
+        semester_id: selectedSemester,
+        subject_id: selectedSubject,
+        start_date: startDate,
+        end_date: endDate,
+      });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `AttendAI_Attendance_${selectedProgram.slice(0,8)}_${startDate}_to_${endDate}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      notifySuccess("Excel downloaded");
+    } catch (error) {
+      notifyError(getErrorMessage(error));
+    } finally {
+      setExporting(false);
+    }
   };
 
   const columns = [
@@ -181,9 +213,23 @@ const AttendanceHistoryPage = () => {
         title="Attendance History"
         subtitle="View attendance records and percentages by program and semester"
         extra={
-          <FormButton variant="outline" icon={<BookOpen size={16} />} onClick={() => setSessionOpen(true)}>
-            Manage Sessions
-          </FormButton>
+          <div className="flex items-center gap-2">
+            {isTeacher && (
+              <FormButton
+                variant="primary"
+                icon={<Download size={16} />}
+                onClick={handleExportExcel}
+                loading={exporting}
+                disabled={!canLoad}
+                title={!canLoad ? "Select program, semester, subject and date range to export" : "Download Excel for students"}
+              >
+                Export Excel
+              </FormButton>
+            )}
+            <FormButton variant="outline" icon={<BookOpen size={16} />} onClick={() => setSessionOpen(true)}>
+              Manage Sessions
+            </FormButton>
+          </div>
         }
       />
 

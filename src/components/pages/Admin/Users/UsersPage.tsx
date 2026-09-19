@@ -2,9 +2,9 @@ import { useState, useEffect, type ReactNode } from "react";
 import { useUsers, useUsersCount, useCreateUser, useUpdateUser, useDeleteUser } from "@/hooks/queries/useUsers";
 import { useRoles } from "@/hooks/queries/useRoles";
 import { usePrograms } from "@/hooks/queries/usePrograms";
-import { useSemesters } from "@/hooks/queries/useSemesters";
-import { useSubjects } from "@/hooks/queries/useSubjects";
 import { useTeacherAssignments, useBulkAssignTeacher, useUnassignTeacher } from "@/hooks/queries/useTeacherAssignments";
+import { useProgramSemesters } from "@/hooks/queries/useProgramSemesters";
+import { useProgramSemesterSubjects } from "@/hooks/queries/useProgramSemesterSubjects";
 import PageHeader from "@/components/atoms/common/PageHeader";
 import Table from "@/components/organism/Table";
 import Modal from "@/components/molecules/Modal";
@@ -21,7 +21,7 @@ import { Select, Input, Switch, Tag, Tabs } from "antd";
 import { Plus, Edit2, Trash2, BookOpen } from "lucide-react";
 import type { User } from "@/types/user";
 import type { Role } from "@/types/role";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { userUpdateSchema } from "@/schemas/user";
 import { registerSchema } from "@/schemas/auth";
@@ -49,10 +49,6 @@ const UsersPage = () => {
   const roles = rolesRes?.data ?? [];
   const { data: programsRes } = usePrograms();
   const programs = programsRes?.data ?? [];
-  const { data: semestersRes } = useSemesters();
-  const semesters = semestersRes?.data ?? [];
-  const { data: subjectsRes } = useSubjects();
-  const subjects = subjectsRes?.data ?? [];
 
   const createUser = useCreateUser();
   const updateUser = useUpdateUser();
@@ -61,6 +57,7 @@ const UsersPage = () => {
   const unassign = useUnassignTeacher();
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [addTab, setAddTab] = useState("account");
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [deletingUser, setDeletingUser] = useState<User | null>(null);
   const [addRole, setAddRole] = useState<string>();
@@ -77,6 +74,17 @@ const UsersPage = () => {
   const { data: assignmentsRes } = useTeacherAssignments(assigningUser?.id ?? "");
   const assignments = assignmentsRes?.data ?? [];
 
+  // Assignment modal: semesters filtered by selected program (curriculum),
+  // subjects filtered by selected program+semester mapping.
+  const { data: assignProgramSemestersRes } = useProgramSemesters(selectedProgram);
+  const assignSemesters = assignProgramSemestersRes?.data ?? [];
+  const { data: assignSubjectsRes } = useProgramSemesterSubjects(selectedProgram, selectedSemester);
+  const assignSubjects = assignSubjectsRes?.data ?? [];
+
+  // Student form: semesters filtered by chosen program.
+  const { data: formProgramSemestersRes } = useProgramSemesters(addProgram);
+  const formSemesters = formProgramSemestersRes?.data ?? [];
+
   const isEditing = !!editingUser;
   const isStudent = isEditing ? editingUser?.role === "student" : addRole === "student";
 
@@ -88,6 +96,7 @@ const UsersPage = () => {
     setAddRole(undefined);
     setAddProgram(undefined);
     setAddSemester(undefined);
+    setAddTab("account");
     addForm.reset({ username: "", email: "", password: "", confirm_password: "", full_name: "", phone_number: "", parent_number: "", parent_email: "" });
     setModalOpen(true);
   };
@@ -100,9 +109,40 @@ const UsersPage = () => {
     setModalOpen(true);
   };
 
-  const closeModal = () => { setModalOpen(false); setEditingUser(null); addForm.reset(); editForm.reset(); setAddProgram(undefined); setAddSemester(undefined); };
+  const closeModal = () => { setModalOpen(false); setEditingUser(null); setAddTab("account"); addForm.reset(); editForm.reset(); setAddProgram(undefined); setAddSemester(undefined); };
+
+  const PARENT_TAB_FIELDS: (keyof RegisterFormData)[] = ["parent_number", "parent_email"];
+  const FORM_FIELD_ORDER: (keyof RegisterFormData)[] = ["username", "email", "password", "confirm_password", "full_name", "phone_number", "parent_number", "parent_email"];
+
+  const onAddInvalid = (errors: FieldErrors<RegisterFormData>) => {
+    const firstKey = FORM_FIELD_ORDER.find((key) => errors[key]?.message);
+    if (firstKey) {
+      notifyError(errors[firstKey]?.message as string);
+      setAddTab(PARENT_TAB_FIELDS.includes(firstKey) ? "parent" : "account");
+    } else {
+      notifyError("Please fix the highlighted fields");
+      setAddTab("account");
+    }
+  };
 
   const onAdd = async (data: RegisterFormData) => {
+    // Student requires parent contact
+    if (addRole === "student") {
+      const pn = data.parent_number?.trim();
+      const pe = data.parent_email?.trim();
+      if (!pn) {
+        addForm.setError("parent_number", { message: "Parent phone number is required for student" });
+        notifyError("Parent phone number is required for student");
+        setAddTab("parent");
+        return;
+      }
+      if (!pe) {
+        addForm.setError("parent_email", { message: "Parent email is required for student" });
+        notifyError("Parent email is required for student");
+        setAddTab("parent");
+        return;
+      }
+    }
     try {
       const { confirm_password, ...registerData } = data;
       await createUser.mutateAsync({
@@ -122,6 +162,28 @@ const UsersPage = () => {
 
   const onEdit = async (data: UpdateFormData) => {
     if (!editingUser) return;
+    // Student requires parent contact on update as well
+    const finalRole = (data.role || editingUser.role || "").toLowerCase();
+    if (finalRole === "student") {
+      const pn = data.parent_number?.trim() ?? editingUser.parent_number?.trim();
+      const pe = data.parent_email?.trim() ?? editingUser.parent_email?.trim();
+      // If payload explicitly has parent fields, validate them; otherwise check existing
+      const payloadPn = data.parent_number !== undefined ? data.parent_number?.trim() : editingUser.parent_number;
+      const payloadPe = data.parent_email !== undefined ? data.parent_email?.trim() : editingUser.parent_email;
+      if (!payloadPn || !String(payloadPn).trim()) {
+        editForm.setError("parent_number", { message: "Parent phone number is required for student" });
+        notifyError("Parent phone number is required for student");
+        return;
+      }
+      if (!payloadPe || !String(payloadPe).trim()) {
+        editForm.setError("parent_email", { message: "Parent email is required for student" });
+        notifyError("Parent email is required for student");
+        return;
+      }
+      // Also ensure data has them for API (if not provided but existing has, fill)
+      if (!data.parent_number && editingUser.parent_number) data.parent_number = editingUser.parent_number;
+      if (!data.parent_email && editingUser.parent_email) data.parent_email = editingUser.parent_email;
+    }
     try {
       await updateUser.mutateAsync({
         id: editingUser.id,
@@ -161,6 +223,22 @@ const UsersPage = () => {
     setSelectedSemester(undefined);
     setSelectedSubject(undefined);
     setAssignModalOpen(true);
+  };
+
+  const handleAssignProgramChange = (programId: string | undefined) => {
+    setSelectedProgram(programId);
+    setSelectedSemester(undefined);
+    setSelectedSubject(undefined);
+  };
+
+  const handleAssignSemesterChange = (semesterId: string | undefined) => {
+    setSelectedSemester(semesterId);
+    setSelectedSubject(undefined);
+  };
+
+  const handleFormProgramChange = (programId: string | undefined) => {
+    setAddProgram(programId);
+    setAddSemester(undefined);
   };
 
   const handleAssign = async () => {
@@ -264,13 +342,13 @@ const UsersPage = () => {
                         <FormGrid>
                           <FormField label="Program">
                             <Select style={{ width: "100%" }} placeholder="Select program" allowClear
-                              value={addProgram} onChange={setAddProgram}
+                              value={addProgram} onChange={handleFormProgramChange}
                               options={programs.map((p) => ({ label: p.name, value: p.id }))} />
                           </FormField>
                           <FormField label="Semester">
-                            <Select style={{ width: "100%" }} placeholder="Select semester" allowClear
-                              value={addSemester} onChange={setAddSemester}
-                              options={semesters.map((s) => ({ label: s.name, value: s.id }))} />
+                            <Select style={{ width: "100%" }} placeholder={addProgram ? "Select semester of this program" : "Select program first"} allowClear
+                              value={addSemester} onChange={setAddSemester} disabled={!addProgram}
+                              options={formSemesters.map((a) => ({ label: `${a.semester_code ?? ""} — ${a.semester_name ?? ""}`, value: a.semester_id }))} />
                           </FormField>
                         </FormGrid>
                       )}
@@ -278,19 +356,19 @@ const UsersPage = () => {
                   ),
                 },
                 {
-                  key: "parent",
-                  label: "Parent Contact",
-                  disabled: !isStudent,
-                  children: (
-                    <FormGrid>
-                      <FormField label="Parent Phone Number">
-                        <Controller name="parent_number" control={editForm.control} render={({ field }) => <Input {...field} />} />
-                      </FormField>
-                      <FormField label="Parent Email" error={editForm.formState.errors.parent_email?.message}>
-                        <Controller name="parent_email" control={editForm.control} render={({ field }) => <Input {...field} />} />
-                      </FormField>
-                    </FormGrid>
-                  ),
+                    key: "parent",
+                    label: "Parent Contact",
+                    disabled: !isStudent,
+                    children: (
+                      <FormGrid>
+                        <FormField label="Parent Phone Number *" error={editForm.formState.errors.parent_number?.message}>
+                          <Controller name="parent_number" control={editForm.control} render={({ field }) => <Input {...field} placeholder={isStudent ? "Required for student" : ""} />} />
+                        </FormField>
+                        <FormField label="Parent Email *" error={editForm.formState.errors.parent_email?.message}>
+                          <Controller name="parent_email" control={editForm.control} render={({ field }) => <Input {...field} placeholder={isStudent ? "Required for student" : ""} />} />
+                        </FormField>
+                      </FormGrid>
+                    ),
                 },
               ]}
             />
@@ -300,9 +378,10 @@ const UsersPage = () => {
             </div>
           </form>
         ) : (
-          <form onSubmit={addForm.handleSubmit(onAdd)} className="space-y-4">
+          <form onSubmit={addForm.handleSubmit(onAdd, onAddInvalid)} className="space-y-4">
             <Tabs
-              defaultActiveKey="account"
+              activeKey={addTab}
+              onChange={setAddTab}
               items={[
                 {
                   key: "account",
@@ -340,13 +419,13 @@ const UsersPage = () => {
                         <FormGrid>
                           <FormField label="Program">
                             <Select style={{ width: "100%" }} placeholder="Select program" allowClear
-                              value={addProgram} onChange={setAddProgram}
+                              value={addProgram} onChange={handleFormProgramChange}
                               options={programs.map((p) => ({ label: p.name, value: p.id }))} />
                           </FormField>
                           <FormField label="Semester">
-                            <Select style={{ width: "100%" }} placeholder="Select semester" allowClear
-                              value={addSemester} onChange={setAddSemester}
-                              options={semesters.map((s) => ({ label: s.name, value: s.id }))} />
+                            <Select style={{ width: "100%" }} placeholder={addProgram ? "Select semester of this program" : "Select program first"} allowClear
+                              value={addSemester} onChange={setAddSemester} disabled={!addProgram}
+                              options={formSemesters.map((a) => ({ label: `${a.semester_code ?? ""} — ${a.semester_name ?? ""}`, value: a.semester_id }))} />
                           </FormField>
                         </FormGrid>
                       )}
@@ -359,11 +438,11 @@ const UsersPage = () => {
                   disabled: !isStudent,
                   children: (
                     <FormGrid>
-                      <FormField label="Parent Phone Number">
-                        <Controller name="parent_number" control={addForm.control} render={({ field }) => <Input {...field} />} />
+                      <FormField label="Parent Phone Number *" error={addForm.formState.errors.parent_number?.message}>
+                        <Controller name="parent_number" control={addForm.control} render={({ field }) => <Input {...field} placeholder={isStudent ? "Required for student" : ""} />} />
                       </FormField>
-                      <FormField label="Parent Email" error={addForm.formState.errors.parent_email?.message}>
-                        <Controller name="parent_email" control={addForm.control} render={({ field }) => <Input {...field} />} />
+                      <FormField label="Parent Email *" error={addForm.formState.errors.parent_email?.message}>
+                        <Controller name="parent_email" control={addForm.control} render={({ field }) => <Input {...field} placeholder={isStudent ? "Required for student" : ""} />} />
                       </FormField>
                     </FormGrid>
                   ),
@@ -378,25 +457,27 @@ const UsersPage = () => {
         )}
       </Modal>
 
-      <Modal title={`Assignments: ${assigningUser?.full_name || assigningUser?.username || ""}`} open={assignModalOpen} onClose={() => setAssignModalOpen(false)} width={600}>
+      <Modal title={`Assignments: ${assigningUser?.full_name || assigningUser?.username || ""}`} open={assignModalOpen} onClose={() => setAssignModalOpen(false)} width={720}>
         <div className="space-y-4">
-          <div className="flex items-end gap-3">
-            <div className="flex-1">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="min-w-0">
               <label className="block text-sm font-medium text-text-main mb-1.5">Program</label>
-              <Select style={{ width: "100%" }} placeholder="Select program" value={selectedProgram} onChange={setSelectedProgram}
+              <Select style={{ width: "100%" }} placeholder="Select program" value={selectedProgram} onChange={handleAssignProgramChange}
                 options={programs.map((p) => ({ label: p.name, value: p.id }))} />
             </div>
-            <div className="flex-1">
+            <div className="min-w-0">
               <label className="block text-sm font-medium text-text-main mb-1.5">Semester</label>
-              <Select style={{ width: "100%" }} placeholder="Select semester" value={selectedSemester} onChange={setSelectedSemester}
-                options={semesters.map((s) => ({ label: s.name, value: s.id }))} />
+              <Select style={{ width: "100%" }} placeholder={selectedProgram ? "Select semester of this program" : "Select program first"} value={selectedSemester} onChange={handleAssignSemesterChange} disabled={!selectedProgram}
+                options={assignSemesters.map((a) => ({ label: `${a.semester_code ?? ""} — ${a.semester_name ?? ""}`, value: a.semester_id }))} />
             </div>
-            <div className="flex-1">
+            <div className="min-w-0">
               <label className="block text-sm font-medium text-text-main mb-1.5">Subject</label>
-              <Select style={{ width: "100%" }} placeholder="Select subject" value={selectedSubject} onChange={setSelectedSubject}
-                options={subjects.map((s) => ({ label: `${s.name} (${s.code})`, value: s.id }))} />
+              <Select style={{ width: "100%" }} placeholder={selectedProgram && selectedSemester ? (assignSubjects.length === 0 ? "No subjects mapped — see Programs page" : "Select subject") : "Select program & semester first"} value={selectedSubject} onChange={setSelectedSubject} disabled={!selectedProgram || !selectedSemester}
+                options={assignSubjects.map((m) => ({ label: `${m.subject_name} (${m.subject_code})`, value: m.subject_id }))} />
             </div>
-            <FormButton onClick={handleAssign} disabled={!selectedProgram || !selectedSemester || !selectedSubject} className="!px-4 !py-2 !text-sm">Assign</FormButton>
+          </div>
+          <div className="flex justify-end pt-1">
+            <FormButton onClick={handleAssign} disabled={!selectedProgram || !selectedSemester || !selectedSubject} className="!px-4 !py-2 !text-sm shrink-0 whitespace-nowrap">Assign</FormButton>
           </div>
           <div className="border-t pt-4">
             <h4 className="text-sm font-semibold text-text-main mb-3">Current Assignments</h4>

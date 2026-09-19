@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/stores/authStore";
 import {
   getProgramSemestersApi,
   assignSemestersToProgramApi,
@@ -6,10 +7,11 @@ import {
 } from "@/api/programSemesters";
 
 export function useProgramSemesters(programId: string | undefined) {
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
   return useQuery({
     queryKey: ["programSemesters", programId],
     queryFn: () => getProgramSemestersApi(programId!),
-    enabled: !!programId,
+    enabled: (!!programId) && isAuth,
   });
 }
 

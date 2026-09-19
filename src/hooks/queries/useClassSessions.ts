@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/stores/authStore";
 import {
   getClassSessionsApi,
   createClassSessionApi,
@@ -17,10 +18,11 @@ export const classSessionKeys = {
 export function useClassSessions(
   programId?: string, semesterId?: string, startDate?: string, endDate?: string,
 ) {
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
   return useQuery({
     queryKey: classSessionKeys.list(programId!, semesterId!, startDate!, endDate!),
     queryFn: () => getClassSessionsApi(programId!, semesterId!, startDate!, endDate!),
-    enabled: !!programId && !!semesterId && !!startDate && !!endDate,
+    enabled: (!!programId && !!semesterId && !!startDate && !!endDate) && isAuth,
   });
 }
 

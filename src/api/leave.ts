@@ -4,7 +4,7 @@ import type { ApiResponse } from "@/types";
 
 const axios = getAxiosInstance();
 
-export const createLeaveApi = async (payload: { subject_ids: string[]; start_date: string; end_date: string; leave_type: string; reason?: string }) => {
+export const createLeaveApi = async (payload: { start_date: string; end_date: string; leave_type: string; reason?: string }) => {
   const { data } = await axios.post<ApiResponse<any>>(ENDPOINTS.LEAVE.BASE, payload);
   return data;
 };

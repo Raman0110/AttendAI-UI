@@ -53,7 +53,7 @@ const AuditLogsPage = () => {
     return () => clearTimeout(t);
   }, [search]);
 
-  const { data: usersRes } = useUsers();
+  const { data: usersRes } = useUsers({ limit: 100 });
   const users = (usersRes as any)?.data ?? [];
 
   const params = {

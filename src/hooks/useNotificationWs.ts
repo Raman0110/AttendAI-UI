@@ -28,6 +28,8 @@ export function useNotificationWs(enabled = true) {
 
     const handleVisibility = () => {
       if (document.visibilityState === "visible") {
+        const { sessionExpired, isAuthenticated } = useAuthStore.getState();
+        if (!isAuthenticated || sessionExpired) return;
         // One safety GET after tab hidden (covers missed WS while throttled)
         qc.invalidateQueries({ queryKey: notificationsKeys.all });
       }
@@ -113,13 +115,28 @@ export function useNotificationWs(enabled = true) {
           }
         };
 
-        ws.onclose = () => {
+        ws.onclose = (event: CloseEvent) => {
           if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
-          if (!closedByUs) {
-            const delay = Math.min(1000 * Math.pow(2, retryRef.current), 10000);
-            retryRef.current += 1;
-            setTimeout(connect, delay);
+          if (closedByUs) return;
+          // Auth failure (invalid/expired token) -> stop reconnect, flag session expired for banner + click redirect
+          if (event.code === 1008) {
+            import("@/stores/authStore").then(({ useAuthStore }) => {
+              const st = useAuthStore.getState();
+              if (!st.sessionExpired) st.setSessionExpired(true);
+            }).catch(() => {});
+            return;
           }
+          // Exponential backoff capped at 30s so a down backend doesn't
+          // spam reconnects (and console errors) every few seconds.
+          const delay = Math.min(1000 * Math.pow(2, retryRef.current), 30000);
+          retryRef.current += 1;
+          const { sessionExpired: expired, isAuthenticated: authed } = useAuthStore.getState();
+          if (expired || !authed) return;
+          setTimeout(() => {
+            const s = useAuthStore.getState();
+            if (!s.isAuthenticated || s.sessionExpired) return;
+            connect();
+          }, delay);
         };
 
         ws.onerror = () => {

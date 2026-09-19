@@ -57,7 +57,7 @@ export const protectedRoutes: RouteDefinition[] = [
   {
     path: 'attendance-history',
     element: AttendanceHistoryPage,
-    meta: { label: 'Attendance History', icon: <History size={18} />, roles: ['teacher', 'supervisor', 'coordinator'] },
+    meta: { label: 'Attendance History', icon: <History size={18} />, roles: ['teacher', 'admin'] },
   },
   {
     path: 'my-attendance',

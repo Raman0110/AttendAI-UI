@@ -21,6 +21,7 @@ export const Header: React.FC<HeaderProps> = ({ isCollapsed, setIsCollapsed }) =
   const navigate = useNavigate();
   const [notifOpen, setNotifOpen] = useState(false);
   const queryClient = useQueryClient();
+  const sessionExpired = useAuthStore((s) => s.sessionExpired);
 
   useEffect(() => {
     setNotifOpen(false);
@@ -28,11 +29,11 @@ export const Header: React.FC<HeaderProps> = ({ isCollapsed, setIsCollapsed }) =
     if (user?.id) queryClient.invalidateQueries({ queryKey: ["notifications"] });
   }, [user?.id, queryClient]);
 
-  // Hybrid: WS real-time + polling fallback (5s badge, 30s list) — keys now include userId, no cross-user leak
-  useNotificationWs(!!user);
-  const { data: unreadRes } = useUnreadCount(!!user);
+  // Hybrid: WS real-time + polling fallback — disabled when session expired to avoid 401 loop
+  useNotificationWs(!!user && !sessionExpired);
+  const { data: unreadRes } = useUnreadCount(!!user && !sessionExpired);
   const unreadCount = (unreadRes as any)?.data?.count ?? 0;
-  const { data: notifRes, isLoading: notifLoading, isFetching: notifFetching } = useNotifications({ limit: 10 }, true);
+  const { data: notifRes, isLoading: notifLoading, isFetching: notifFetching } = useNotifications({ limit: 10 }, !sessionExpired);
   // Prevent flash of previous user's data: when user.id changes, data for new key is empty until refetch; treat fetching as loading
   const notifications = (notifRes as any)?.data ?? [];
   const isNotifEmptyDuringSwitch = !notifRes && notifFetching;
@@ -67,7 +68,7 @@ export const Header: React.FC<HeaderProps> = ({ isCollapsed, setIsCollapsed }) =
 
   const menuItems: MenuProps['items'] = [
     {
-      key: 'profile',
+      key: 'user-info',
       label: (
         <div className="px-2 py-2">
           <p className="font-semibold text-text-main text-sm">{userFullName}</p>
@@ -82,7 +83,7 @@ export const Header: React.FC<HeaderProps> = ({ isCollapsed, setIsCollapsed }) =
     },
     { type: 'divider', style: { margin: '4px 0' } },
     {
-      key: 'profile',
+      key: 'view-profile',
       label: 'View Profile',
       icon: <User size={14} />,
       onClick: () => navigate(ROUTES.PROFILE),
@@ -115,7 +116,7 @@ export const Header: React.FC<HeaderProps> = ({ isCollapsed, setIsCollapsed }) =
 
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="lg:hidden p-2 rounded-lg text-text-muted hover:bg-gray-100 transition-colors shrink-0"
+          className="lg:hidden p-2 rounded-lg text-text-muted hover:bg-bg-app transition-colors shrink-0"
           aria-label="Toggle sidebar"
         >
           <Menu size={20} />
@@ -177,7 +178,7 @@ export const Header: React.FC<HeaderProps> = ({ isCollapsed, setIsCollapsed }) =
                             if (item.link) navigate(item.link);
                             setNotifOpen(false);
                           }}
-                          className={`flex gap-3 px-4 py-3 hover:bg-bg-app cursor-pointer transition-colors border-b border-gray-50 last:border-0 ${!item.is_read ? "bg-indigo-50/40" : "bg-surface"}`}
+                           className={`flex gap-3 px-4 py-3 hover:bg-bg-app cursor-pointer transition-colors border-b border-gray-50 last:border-0 ${!item.is_read ? "bg-brand-primary/10" : "bg-surface"}`}
                         >
                           <div className="w-8 h-8 rounded-full bg-bg-app flex items-center justify-center shrink-0 mt-0.5 text-sm">
                             {iconMap[item.type] || "🔔"}
@@ -200,7 +201,7 @@ export const Header: React.FC<HeaderProps> = ({ isCollapsed, setIsCollapsed }) =
                 )}
               </div>
               <div className="border-t border-border-main p-2 bg-bg-app/50">
-                <Button type="text" block size="small" onClick={() => { setNotifOpen(false); navigate("/notifications"); }}>
+                <Button type="text" block size="small" onClick={() => { setNotifOpen(false); navigate(ROUTES.NOTIFICATIONS); }}>
                   View all notifications
                 </Button>
               </div>

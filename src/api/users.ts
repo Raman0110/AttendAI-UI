@@ -38,13 +38,3 @@ export const getUserRolesApi = async (userId: string): Promise<ApiResponse<UserR
   const { data } = await axios.get<ApiResponse<UserRole[]>>(ENDPOINTS.USERS.ROLES(userId));
   return data;
 };
-
-export const assignRoleApi = async (userId: string, roleName: string): Promise<ApiResponse<null>> => {
-  const { data } = await axios.post<ApiResponse<null>>(ENDPOINTS.USERS.ROLES(userId), { name: roleName });
-  return data;
-};
-
-export const removeRoleApi = async (userId: string, roleId: string): Promise<ApiResponse<null>> => {
-  const { data } = await axios.delete<ApiResponse<null>>(ENDPOINTS.USERS.REMOVE_ROLE(userId, roleId));
-  return data;
-};

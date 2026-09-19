@@ -19,11 +19,6 @@ export const getProgramsCountApi = async (search?: string): Promise<ApiResponse<
   return data;
 };
 
-export const getActiveProgramsApi = async (): Promise<ApiResponse<Program[]>> => {
-  const { data } = await axios.get<ApiResponse<Program[]>>(ENDPOINTS.PROGRAMS.ACTIVE);
-  return data;
-};
-
 export const getProgramByIdApi = async (id: string): Promise<ApiResponse<Program>> => {
   const { data } = await axios.get<ApiResponse<Program>>(ENDPOINTS.PROGRAMS.BY_ID(id));
   return data;

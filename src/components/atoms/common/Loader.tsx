@@ -1,16 +1,32 @@
-import { Spin } from "antd";
-import { Loader2 } from "lucide-react";
+import { useTheme } from "@/provider/ThemeProvider";
+import { themeLogo } from "@/utils/logo";
 
 interface LoaderProps {
   fullScreen?: boolean;
-  tip?: string;
 }
 
-const Loader = ({ fullScreen = false, tip = "Loading..." }: LoaderProps) => {
+const Loader = ({ fullScreen = false }: LoaderProps) => {
+  const { resolvedTheme } = useTheme();
   const content = (
-    <div className="flex flex-col items-center justify-center gap-3 py-16">
-      <Loader2 size={32} className="text-indigo-500 animate-spin" />
-      <p className="text-sm text-text-muted">{tip}</p>
+    <div
+      className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center"
+      style={{
+        position: "fixed",
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        pointerEvents: "none",
+        zIndex: 40,
+      }}
+    >  <img
+        src={themeLogo(resolvedTheme)}
+        alt="Loading"
+        className="w-24 h-24 rounded-full object-cover animate-[spin_2.5s_linear_infinite]"
+      />
     </div>
   );
 

@@ -3,7 +3,13 @@ export const ROUTES = {
   REGISTER: "/register",
   DASHBOARD: "/dashboard",
   ATTENDANCE: "/attendance",
+  ATTENDANCE_HISTORY: "/attendance-history",
+  MY_ATTENDANCE: "/my-attendance",
+  MY_LEAVES: "/my-leaves",
+  LEAVE_REQUESTS: "/leave-requests",
   FACE_ENCODING: "/face-encoding",
+  NOTICE: "/notice",
+  NOTIFICATIONS: "/notifications",
   CHANGE_PASSWORD: "/change-password",
   PROFILE: "/profile",
   ADMIN: {
@@ -17,6 +23,9 @@ export const ROUTES = {
     MODULE_PERMISSIONS: "/admin/module-permissions",
     ROLE_MODULE_PERMISSIONS: "/admin/role-module-permissions",
     SUBJECTS: "/admin/subjects",
+    EMAIL_SETTINGS: "/admin/email-settings",
     EMAIL_TEMPLATES: "/admin/email-templates",
+    HOLIDAYS: "/admin/holidays",
+    AUDIT_LOGS: "/admin/audit-logs",
   },
 } as const;

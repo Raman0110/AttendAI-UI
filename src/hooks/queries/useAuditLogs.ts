@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useAuthStore } from "@/stores/authStore";
 import { getAuditLogsApi, getAuditLogByIdApi } from "@/api/auditLogs";
 
 export const auditLogsKeys = {
@@ -8,9 +9,11 @@ export const auditLogsKeys = {
 };
 
 export function useAuditLogs(params?: { actor_id?: string; action?: string; entity_type?: string; start_date?: string; end_date?: string; search?: string; skip?: number; limit?: number }) {
-  return useQuery({ queryKey: auditLogsKeys.list(params as any), queryFn: () => getAuditLogsApi(params), staleTime: 30000 });
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
+  return useQuery({ queryKey: auditLogsKeys.list(params as any), queryFn: () => getAuditLogsApi(params), staleTime: 30000 , enabled: isAuth });
 }
 
 export function useAuditLog(id: string) {
-  return useQuery({ queryKey: auditLogsKeys.detail(id), queryFn: () => getAuditLogByIdApi(id), enabled: !!id });
+  const isAuth = useAuthStore((s) => s.isAuthenticated && !s.sessionExpired);
+  return useQuery({ queryKey: auditLogsKeys.detail(id), queryFn: () => getAuditLogByIdApi(id), enabled: (!!id) && isAuth});
 }

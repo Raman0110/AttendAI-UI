@@ -21,21 +21,6 @@ export const getStudentDashboardSummaryApi = async (filters?: Pick<DashboardFilt
   return data;
 };
 
-export const getDashboardTrendsApi = async (filters?: DashboardFilters): Promise<ApiResponse<AttendanceByDay[]>> => {
-  const { data } = await axios.get<ApiResponse<AttendanceByDay[]>>(ENDPOINTS.DASHBOARD.TRENDS, { params: filters });
-  return data;
-};
-
-export const getDashboardSubjectBreakdownApi = async (filters?: Omit<DashboardFilters, "subject_id">): Promise<ApiResponse<SubjectBreakdown[]>> => {
-  const { data } = await axios.get<ApiResponse<SubjectBreakdown[]>>(ENDPOINTS.DASHBOARD.SUBJECTS, { params: filters });
-  return data;
-};
-
-export const getDashboardStudentRankingApi = async (filters?: DashboardFilters & { limit?: number }): Promise<ApiResponse<StudentRank[]>> => {
-  const { data } = await axios.get<ApiResponse<StudentRank[]>>(ENDPOINTS.DASHBOARD.STUDENT_RANKING, { params: filters });
-  return data;
-};
-
 export const exportDashboardApi = async (filters?: DashboardFilters & { format?: "csv" | "json" }): Promise<ApiResponse<{ csv?: string; json?: any }>> => {
   const { data } = await axios.get<ApiResponse<{ csv?: string; json?: any }>>(ENDPOINTS.DASHBOARD.EXPORT, { params: filters });
   return data;
@@ -44,11 +29,6 @@ export const exportDashboardApi = async (filters?: DashboardFilters & { format?:
 export const exportDashboardBlobApi = async (filters?: DashboardFilters & { format?: "xlsx" | "pdf"; limit?: number; include_charts?: boolean }): Promise<Blob> => {
   const { data } = await axios.get(ENDPOINTS.DASHBOARD.EXPORT, { params: filters, responseType: "blob" });
   return data as Blob;
-};
-
-export const trainMLApi = async (filters?: DashboardFilters): Promise<ApiResponse<{ trained: boolean; theta: number[]; cost: number; metrics: any; samples: number }>> => {
-  const { data } = await axios.post<ApiResponse<{ trained: boolean; theta: number[]; cost: number; metrics: any; samples: number }>>(ENDPOINTS.DASHBOARD.ML_TRAIN, null, { params: filters });
-  return data;
 };
 
 export const getMLAtRiskApi = async (filters?: DashboardFilters): Promise<ApiResponse<MLAtRisk[]>> => {

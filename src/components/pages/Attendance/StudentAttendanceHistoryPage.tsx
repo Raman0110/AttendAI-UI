@@ -90,12 +90,6 @@ const StudentAttendanceHistoryPage = () => {
       ],
       onFilter: (value: any, record: any) => record.status === value,
     },
-    {
-      title: "Confidence",
-      dataIndex: "confidence",
-      key: "confidence",
-      render: (v: number) => (v != null ? <Tag color="blue">{(v * 100).toFixed(1)}%</Tag> : "—"),
-    },
   ];
 
   if (summaryLoading) return <Loader />;

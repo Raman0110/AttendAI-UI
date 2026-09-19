@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useMyLeave, useCreateLeave } from "@/hooks/queries/useLeave";
-import { useSubjects } from "@/hooks/queries/useSubjects";
 import PageHeader from "@/components/atoms/common/PageHeader";
 import Table from "@/components/organism/Table";
 import EmptyState from "@/components/atoms/common/EmptyState";
@@ -14,34 +13,34 @@ import dayjs, { Dayjs } from "dayjs";
 const { RangePicker } = DatePicker;
 const { TextArea } = Input;
 
+// Past dates disabled — leave can only be requested for today onward.
+const disablePastDates = (current: Dayjs) =>
+  !!current && current.startOf("day").isBefore(dayjs().startOf("day"));
+
 const StudentLeavePage = () => {
   const { data: leaveRes, isLoading } = useMyLeave();
   const leaves = (leaveRes as any)?.data ?? [];
   const createLeave = useCreateLeave();
-  const { data: subjRes } = useSubjects();
-  const subjects = (subjRes as any)?.data ?? [];
-  const [subjectIds, setSubjectIds] = useState<string[]>([]);
   const [range, setRange] = useState<[Dayjs, Dayjs] | null>(null);
   const [leaveType, setLeaveType] = useState<string>("sick");
   const [reason, setReason] = useState("");
 
   const handleSubmit = async () => {
-    if (!subjectIds.length || !range) { notifyError("Select subjects and dates"); return; }
+    if (!range) { notifyError("Select leave dates"); return; }
     try {
       await createLeave.mutateAsync({
-        subject_ids: subjectIds,
         start_date: range[0].format("YYYY-MM-DD"),
         end_date: range[1].format("YYYY-MM-DD"),
         leave_type: leaveType as any,
         reason: reason || undefined,
       });
       notifySuccess("Leave submitted");
-      setSubjectIds([]); setRange(null); setReason("");
+      setRange(null); setReason("");
     } catch (e) { notifyError(getErrorMessage(e)); }
   };
 
   const columns = [
-    { title: "Subject", dataIndex: "subject_name", key: "subject_name", render: (v: string, r: any) => v || r.subject_id.slice(0, 8) },
+    { title: "Scope", key: "scope", render: (_: any, r: any) => r.subject_name || "Full day" },
     { title: "Type", dataIndex: "leave_type", key: "leave_type", render: (v: string) => <Tag color={v==="sick"?"red":"blue"}>{v}</Tag> },
     { title: "Dates", key: "dates", render: (_: any, r: any) => `${r.start_date} to ${r.end_date}` },
     { title: "Status", dataIndex: "status", key: "status", render: (v: string) => <Tag color={v==="approved"?"green":v==="rejected"?"red":"orange"}>{v}</Tag> },
@@ -51,13 +50,13 @@ const StudentLeavePage = () => {
 
   return (
     <div>
-      <PageHeader title="My Leaves" subtitle="Request sick/casual leave per subject - excused not counted as absent" />
+      <PageHeader title="My Leaves" subtitle="Request sick/casual leave for whole days — approved days are not counted as absent" />
       <div className="bg-surface rounded-2xl border border-border-main p-5 mb-6 shadow-sm">
         <h3 className="font-semibold mb-3">New Leave Request</h3>
+        <p className="text-xs text-text-muted mb-3">Your request goes to the teachers of your program and semester.</p>
         <div className="flex flex-wrap gap-3 items-end">
-          <Select mode="multiple" placeholder="Subjects" style={{ minWidth: 300 }} value={subjectIds} onChange={setSubjectIds} options={subjects.map((s: any) => ({ label: `${s.name} (${s.code})`, value: s.id }))} />
           <Select value={leaveType} onChange={setLeaveType} options={[{ label: "Sick", value: "sick" }, { label: "Casual", value: "casual" }]} style={{ width: 140 }} />
-          <RangePicker value={range} onChange={(v) => setRange(v as any)} />
+          <RangePicker value={range} onChange={(v) => setRange(v as any)} disabledDate={disablePastDates} />
         </div>
         <div className="mt-3">
           <TextArea placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={2} maxLength={500} />

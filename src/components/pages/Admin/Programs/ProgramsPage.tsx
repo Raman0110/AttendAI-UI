@@ -3,7 +3,9 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { usePrograms, useProgramsCount, useCreateProgram, useUpdateProgram, useDeleteProgram } from "@/hooks/queries/usePrograms";
 import { useProgramSemesters, useAssignProgramSemesters, useRemoveProgramSemester } from "@/hooks/queries/useProgramSemesters";
+import { useProgramSubjectMappings, useAssignProgramSemesterSubjects, useRemoveProgramSemesterSubject } from "@/hooks/queries/useProgramSemesterSubjects";
 import { useSemesters } from "@/hooks/queries/useSemesters";
+import { useSubjects } from "@/hooks/queries/useSubjects";
 import PageHeader from "@/components/atoms/common/PageHeader";
 import Table from "@/components/organism/Table";
 import Modal from "@/components/molecules/Modal";
@@ -17,7 +19,7 @@ import { notifySuccess, notifyError } from "@/components/atoms/common/Toast";
 import { getErrorMessage } from "@/utils/helpers";
 import { formatDateTime } from "@/utils/formatDate";
 import { Checkbox, Input, Switch } from "antd";
-import { Plus, Edit2, Trash2, BookOpen } from "lucide-react";
+import { Plus, Edit2, Trash2, BookOpen, ChevronDown } from "lucide-react";
 import type { Program, ProgramCreateRequest, ProgramUpdateRequest } from "@/types/program";
 import { programSchema } from "@/schemas/program";
 
@@ -48,11 +50,43 @@ const ProgramsPage = () => {
   const assignSemesters = useAssignProgramSemesters();
   const [selectedSemesterIds, setSelectedSemesterIds] = useState<string[]>([]);
 
+  // Subjects mapped per program+semester (curriculum)
+  const { data: subjectsRes } = useSubjects({ limit: 100 });
+  const allSubjects = subjectsRes?.data ?? [];
+  const { data: subjectMappingsRes } = useProgramSubjectMappings(semesterProgram?.id);
+  const assignSubjects = useAssignProgramSemesterSubjects();
+  const removeSubjectMapping = useRemoveProgramSemesterSubject();
+  // semesterId -> selected subject ids (initialized from server mappings)
+  const [subjectSel, setSubjectSel] = useState<Record<string, string[]>>({});
+  const [expandedSemesterId, setExpandedSemesterId] = useState<string | null>(null);
+  const [savingAll, setSavingAll] = useState(false);
+
   useEffect(() => {
     if (semesterModalOpen && assignedSemesters.length > 0) {
       setSelectedSemesterIds(assignedSemesters.map((a) => a.semester_id));
     }
   }, [semesterModalOpen, assignedSemesters]);
+
+  // Group server mappings by semester; equality-guarded to avoid render loops.
+  useEffect(() => {
+    const grouped: Record<string, string[]> = {};
+    for (const m of subjectMappingsRes?.data ?? []) {
+      (grouped[m.semester_id] ??= []).push(m.subject_id);
+    }
+    setSubjectSel((prev) => {
+      const pk = Object.keys(prev).sort();
+      const nk = Object.keys(grouped).sort();
+      const same =
+        pk.length === nk.length &&
+        pk.every(
+          (k, i) =>
+            k === nk[i] &&
+            prev[k].length === grouped[k].length &&
+            prev[k].every((id) => grouped[k].includes(id))
+        );
+      return same ? prev : grouped;
+    });
+  }, [semesterModalOpen, subjectMappingsRes]);
 
   const { control, handleSubmit, reset, formState: { errors } } = useForm<ProgramCreateRequest>({
     resolver: zodResolver(programSchema),
@@ -65,6 +99,8 @@ const ProgramsPage = () => {
 
   const openSemesterModal = (program: Program) => {
     setSemesterProgram(program);
+    setSubjectSel({});
+    setExpandedSemesterId(null);
     setSemesterModalOpen(true);
   };
 
@@ -72,34 +108,88 @@ const ProgramsPage = () => {
     setSemesterModalOpen(false);
     setSemesterProgram(null);
     setSelectedSemesterIds([]);
+    setSubjectSel({});
+    setExpandedSemesterId(null);
   };
 
   const toggleSemester = (semesterId: string) => (checked: boolean) => {
     if (checked) {
       setSelectedSemesterIds((prev) => [...prev, semesterId]);
+      setExpandedSemesterId(semesterId);
     } else {
       setSelectedSemesterIds((prev) => prev.filter((sid) => sid !== semesterId));
+      setExpandedSemesterId((prev) => (prev === semesterId ? null : prev));
     }
   };
 
+  const toggleSubject = (semesterId: string, subjectId: string) => (checked: boolean) => {
+    setSubjectSel((prev) => {
+      const current = prev[semesterId] ?? [];
+      return {
+        ...prev,
+        [semesterId]: checked ? [...current, subjectId] : current.filter((sid) => sid !== subjectId),
+      };
+    });
+  };
+
+  const mappedCountFor = (semesterId: string): number =>
+    (subjectMappingsRes?.data ?? []).filter((m) => m.semester_id === semesterId).length;
+
   const removeProgramSemester = useRemoveProgramSemester();
 
-  const handleSaveSemesters = async () => {
+  const handleSaveAll = async () => {
     if (!semesterProgram) return;
+    setSavingAll(true);
     try {
+      const programId = semesterProgram.id;
       const currentlyAssigned = assignedSemesters.map((a) => a.semester_id);
       const toRemove = currentlyAssigned.filter((sid) => !selectedSemesterIds.includes(sid));
       const toAdd = selectedSemesterIds.filter((sid) => !currentlyAssigned.includes(sid));
 
+      // Phase 1: semester links (removals cascade their subject mappings server-side)
       const removals = toRemove.map((sid) => {
         const assignment = assignedSemesters.find((a) => a.semester_id === sid);
-        return assignment ? removeProgramSemester.mutateAsync({ programId: semesterProgram.id, assignmentId: assignment.id }) : Promise.resolve();
+        return assignment
+          ? removeProgramSemester.mutateAsync({ programId, assignmentId: assignment.id })
+          : Promise.resolve();
       });
+      await Promise.all([
+        ...removals,
+        ...(toAdd.length > 0 ? [assignSemesters.mutateAsync({ programId, semesterIds: toAdd })] : []),
+      ]);
 
-      await Promise.all([...removals, assignSemesters.mutateAsync({ programId: semesterProgram.id, semesterIds: toAdd })]);
-      notifySuccess("Semesters updated");
+      // Phase 2: subject mappings for kept + newly added semesters
+      const serverBySemester: Record<string, string[]> = {};
+      for (const m of subjectMappingsRes?.data ?? []) {
+        (serverBySemester[m.semester_id] ??= []).push(m.subject_id);
+      }
+      const keptOrAdded = selectedSemesterIds.filter((sid) => !toRemove.includes(sid));
+      const ops: Promise<unknown>[] = [];
+      for (const sid of keptOrAdded) {
+        const current = serverBySemester[sid] ?? [];
+        const selected = subjectSel[sid] ?? [];
+        for (const subId of current.filter((id) => !selected.includes(id))) {
+          const mapping = (subjectMappingsRes?.data ?? []).find(
+            (m) => m.semester_id === sid && m.subject_id === subId
+          );
+          if (mapping) {
+            ops.push(
+              removeSubjectMapping.mutateAsync({ programId, semesterId: sid, mappingId: mapping.id })
+            );
+          }
+        }
+        const added = selected.filter((id) => !current.includes(id));
+        if (added.length > 0) {
+          ops.push(assignSubjects.mutateAsync({ programId, semesterId: sid, subjectIds: added }));
+        }
+      }
+      await Promise.all(ops);
+      notifySuccess("Program curriculum updated");
       closeSemesterModal();
-    } catch (error) { notifyError(getErrorMessage(error)); }
+    } catch (error) {
+      notifyError(getErrorMessage(error));
+    }
+    setSavingAll(false);
   };
 
   const onSubmit = async (data: ProgramCreateRequest) => {
@@ -188,29 +278,75 @@ const ProgramsPage = () => {
         </form>
       </Modal>
 
-      <Modal open={semesterModalOpen} onClose={closeSemesterModal} title={`Semesters — ${semesterProgram?.name ?? ""}`} width={480}>
-        <div className="space-y-3 py-2">
-          <p className="text-sm text-text-muted mb-4">Select which semesters belong to this program.</p>
-          {allSemesters.length === 0 ? (
-            <EmptyState title="No semesters available" description="Create semesters first." />
-          ) : (
-            allSemesters.map((sem) => (
-              <label key={sem.id} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-bg-app cursor-pointer transition-colors">
-                <Checkbox
-                  checked={getCheckboxValue(sem.id)}
-                  onChange={(e) => toggleSemester(sem.id)(e.target.checked)}
-                />
-                <div>
-                  <span className="text-sm font-medium text-text-main">{sem.code}</span>
-                  <span className="text-sm text-text-muted ml-2">{sem.name}</span>
+      <Modal open={semesterModalOpen} onClose={closeSemesterModal} title={`Curriculum — ${semesterProgram?.name ?? ""}`} width={560}>
+        <p className="text-sm text-text-muted mb-4">
+          Check semesters to include them, expand one to choose its subjects. One save applies everything.
+        </p>
+        {allSemesters.length === 0 ? (
+          <EmptyState title="No semesters available" description="Create semesters first." />
+        ) : (
+          <div className="space-y-1.5 max-h-[50vh] overflow-y-auto pr-1">
+            {allSemesters.map((sem) => {
+              const checked = getCheckboxValue(sem.id);
+              const expanded = expandedSemesterId === sem.id;
+              const selCount = (subjectSel[sem.id] ?? []).length;
+              return (
+                <div key={sem.id} className={`rounded-xl border transition-colors ${checked ? "border-brand-primary/40 bg-brand-primary/10" : "border-border-main"}`}>
+                  <div className="flex items-center gap-2 px-3 py-2">
+                    <Checkbox checked={checked} onChange={(e) => toggleSemester(sem.id)(e.target.checked)} />
+                    <button
+                      className="flex-1 flex items-center gap-2 text-left cursor-pointer disabled:cursor-default min-w-0"
+                      disabled={!checked}
+                      onClick={() => setExpandedSemesterId((prev) => (prev === sem.id ? null : sem.id))}
+                    >
+                      <span className="text-sm font-semibold text-text-main shrink-0">{sem.code}</span>
+                      <span className="text-sm text-text-muted truncate">{sem.name}</span>
+                      {checked && selCount > 0 && (
+                        <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-brand-primary/15 text-brand-primary shrink-0">
+                          {selCount} subject{selCount === 1 ? "" : "s"}
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      disabled={!checked}
+                      onClick={() => setExpandedSemesterId((prev) => (prev === sem.id ? null : sem.id))}
+                      className="p-1 rounded-md text-text-muted hover:bg-bg-app disabled:opacity-30 disabled:pointer-events-none cursor-pointer shrink-0"
+                      aria-label={expanded ? "Collapse subjects" : "Expand subjects"}
+                    >
+                      <ChevronDown size={16} className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
+                    </button>
+                  </div>
+                  {expanded && checked && (
+                    <div className="px-3 pb-3 pt-1 ml-6 border-l-2 border-brand-primary/30">
+                      {allSubjects.length === 0 ? (
+                        <p className="text-xs text-text-muted">No subjects available — create subjects first.</p>
+                      ) : (
+                        allSubjects.map((sub) => (
+                          <label key={sub.id} className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-bg-app cursor-pointer transition-colors">
+                            <Checkbox
+                              checked={(subjectSel[sem.id] ?? []).includes(sub.id)}
+                              onChange={(e) => toggleSubject(sem.id, sub.id)(e.target.checked)}
+                            />
+                            <span className="text-[13px] font-medium text-text-main">{sub.name}</span>
+                            <span className="text-xs text-text-muted">({sub.code})</span>
+                          </label>
+                        ))
+                      )}
+                    </div>
+                  )}
+                  {!checked && mappedCountFor(sem.id) > 0 && (
+                    <p className="px-3 pb-2 ml-6 text-xs text-amber-600">
+                      Unchecked — saving removes this semester plus its {mappedCountFor(sem.id)} mapped subject{mappedCountFor(sem.id) === 1 ? "" : "s"}.
+                    </p>
+                  )}
                 </div>
-              </label>
-            ))
-          )}
-        </div>
+              );
+            })}
+          </div>
+        )}
         <div className="flex justify-end gap-3 pt-4 border-t border-border-main mt-4">
           <FormButton variant="outline" onClick={closeSemesterModal}>Cancel</FormButton>
-          <FormButton onClick={handleSaveSemesters} loading={assignSemesters.isPending}>Save</FormButton>
+          <FormButton onClick={handleSaveAll} loading={savingAll}>Save</FormButton>
         </div>
       </Modal>
 
