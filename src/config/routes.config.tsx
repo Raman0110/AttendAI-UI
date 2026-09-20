@@ -1,7 +1,7 @@
 import { lazy } from 'react';
 import {
   LayoutDashboard, CalendarCheck, Camera, History,
-  Users, Shield, BookOpen, GraduationCap, Puzzle, Key, BookText, Mail, FileText, Send, CalendarDays, Bell, ScrollText,
+  Users, Shield, BookOpen, GraduationCap, Puzzle, Key, BookText, Mail, FileText, Send, CalendarDays, Bell, ScrollText, Clock,
 } from 'lucide-react';
 import type { RouteDefinition } from '@/types/route.types';
 
@@ -29,6 +29,7 @@ const ProfilePage = lazy(() => import('@/components/pages/Account/ProfilePage'))
 const HolidaysPage = lazy(() => import('@/components/pages/Admin/Holidays/HolidaysPage'));
 const NotificationsPage = lazy(() => import('@/components/pages/Notifications/NotificationsPage'));
 const AuditLogsPage = lazy(() => import('@/components/pages/Admin/AuditLogs/AuditLogsPage'));
+const SchedulePage = lazy(() => import('@/components/pages/Schedule/SchedulePage'));
 
 export const publicRoutes: RouteDefinition[] = [
   {
@@ -83,6 +84,11 @@ export const protectedRoutes: RouteDefinition[] = [
     path: 'notice',
     element: NoticePage,
     meta: { label: 'Send Notice', icon: <Send size={18} />, roles: ['teacher', 'admin'] },
+  },
+  {
+    path: 'schedule',
+    element: SchedulePage,
+    meta: { label: 'Schedule', icon: <Clock size={18} /> },
   },
   {
     path: 'notifications',
